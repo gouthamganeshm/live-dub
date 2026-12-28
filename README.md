@@ -25,11 +25,13 @@
 
 ---
 
-## 🎬 See it
+## 🎬 See it, and hear it
+
+https://github.com/user-attachments/assets/1edf1513-520a-4f95-abcd-3788372c2195
 
 <p align="center">
-  <a href="docs/media/demo.mp4"><img src="docs/media/demo.gif" alt="A film scene playing with Kannada subtitles" width="720"></a><br>
-  <b><a href="docs/media/demo.mp4">▶ Watch it with sound</a></b> (33 seconds: the original first, then the Kannada dub)
+  <b>🔊 Press play, then turn the sound on with the speaker button</b><br>
+  33 seconds: the original first, then the Kannada dub
 </p>
 
 The Kannada voices, words and timing are the studio's real output, mistakes included. Only the picture and subtitles
