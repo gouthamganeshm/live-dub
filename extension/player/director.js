@@ -1,12 +1,11 @@
 // Turns recorded scenes into placed dub lines, in order, several scenes at a time.
-import { place, splitTake, trim } from './take.js';
+import { place, trim } from './take.js';
 
-const FATAL = /api key|per day|billing|permission|prepay|credits/i;
+const FATAL = /not running|session has ended/i;
 
 export class Director {
   #write;
   #speak;
-  #keepBackground;
   #events;
   #scenes = [];
   #next = 0; // first scene not yet handed over
@@ -15,14 +14,12 @@ export class Director {
   #stopped = false;
 
   /**
-   * write(samples, earlierLines) -> lines; speak(lines) -> 24 kHz samples: one take, or a list with a clip per line;
-   * keepBackground(scene) makes the scene's sound without voices ready, never fails.
+   * write(scene, earlierLines) -> lines; speak(lines) -> a 24 kHz clip per line.
    * events: onLines({ placed, spoken }), onProblem(error, fatal)
    */
-  constructor({ write, speak, keepBackground = async () => {} }, events) {
+  constructor({ write, speak }, events) {
     this.#write = write;
     this.#speak = speak;
-    this.#keepBackground = keepBackground;
     this.#events = events;
   }
 
@@ -56,8 +53,7 @@ export class Director {
   async #dub(entry) {
     const { scene } = entry;
     const length = scene.end - scene.start;
-    const background = this.#keepBackground(scene); // while the script is being written
-    const lines = (await this.#write(scene.samples, this.#recent))
+    const lines = (await this.#write(scene, this.#recent))
       .filter((line) => line.text?.trim())
       .map((line) => {
         const start = Math.min(Math.max(0, line.start), length);
@@ -66,10 +62,8 @@ export class Director {
       .sort((a, b) => a.start - b.start);
     if (!lines.length || this.#stopped) return;
     this.#recent = lines.slice(-4).map(({ gender, text }) => `${gender}: ${text}`);
-    const spoken = await this.#speak(lines);
-    entry.pieces = Array.isArray(spoken) ? spoken.map(trim) : splitTake(spoken, lines.map((line) => line.text));
+    entry.pieces = (await this.#speak(lines)).map(trim);
     entry.lines = lines;
-    await background;
   }
 
   #handOver() {

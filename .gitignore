@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+node_modules/
+out/
+
+# Kept only on this computer: test clips, voice experiments and the older Gemini version (see tag gemini-version)
+samples/
+compare/
+colab/
+parked/

@@ -1,0 +1,132 @@
+<p align="center">
+  <img src="docs/media/banner.png" alt="Live Dub: hear English videos in everyday spoken Kannada" width="100%">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/version-0.3.0-b3261e?style=for-the-badge" alt="Version 0.3.0">
+  <img src="https://img.shields.io/badge/Chrome-140%2B-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Chrome 140 or newer">
+  <img src="https://img.shields.io/badge/GPU-free%20Google%20Colab-F9AB00?style=for-the-badge&logo=googlecolab&logoColor=white" alt="Runs on a free Google Colab GPU">
+  <img src="https://img.shields.io/badge/API%20keys-none-2e7d32?style=for-the-badge" alt="No API keys">
+</p>
+
+<p align="center">
+  <b>A Chrome extension that dubs English videos into everyday spoken Kannada</b><br>
+  with expressive voices, and with the film's own music and sound effects left in.
+</p>
+
+<p align="center">
+  <a href="#-get-started">Get started</a> ·
+  <a href="docs/SETUP.md">Setup guide</a> ·
+  <a href="#-how-it-works">How it works</a> ·
+  <a href="docs/ROADMAP.md">Next version</a>
+</p>
+
+---
+
+## 🎬 See it
+
+<p align="center">
+  <a href="docs/media/demo.mp4"><img src="docs/media/demo.gif" alt="A film scene playing with Kannada subtitles" width="720"></a><br>
+  <b><a href="docs/media/demo.mp4">▶ Watch it with sound</a></b> (33 seconds: the original first, then the Kannada dub)
+</p>
+
+The Kannada voices, words and timing are the studio's real output, mistakes included. Only the picture and subtitles
+were put together afterwards.
+
+## ✨ What you get
+
+| | |
+|---|---|
+| 🗣️ **Spoken Kannada** | The way people talk at home, not textbook language |
+| 🎵 **Music and effects stay** | Only the original voices are taken out |
+| ⏱️ **In step with the picture** | Every line is placed where the original was spoken |
+| 🌐 **Not tied to one site** | It follows the tab's sound, so it works with ordinary web players |
+| 🔑 **No keys, no fees** | Open models on a free Colab GPU, under your own Google account |
+
+## 🚀 Get started
+
+You need **Chrome 140+**, **[Python 3.12+](https://www.python.org/downloads/)** and a **Google account**. That is all.
+
+**1. Get the files**
+
+```sh
+git clone https://github.com/gouthamganeshm/live-dub.git
+```
+
+**2. Start the studio**
+
+| Windows | macOS / Linux |
+|---|---|
+| Double-click `start.bat` | `./start.sh` |
+
+The first time, it asks you to sign in to Google. Then wait a few minutes for **"The dubbing studio is ready"**.
+
+**3. Add the extension**
+
+Open `chrome://extensions` → turn on **Developer mode** → **Load unpacked** → choose the `extension` folder.
+
+**4. Dub something**
+
+Play a video, click **Live Dub**, then **Dub this tab**. The Kannada player opens and starts about a minute later.
+
+**5. Finish**
+
+Press **Ctrl+C** in the studio window, so that your free GPU time is not used up.
+
+📖 Stuck, or new to this? The **[setup guide](docs/SETUP.md)** goes through every step, with fixes for common problems.
+
+## 🧠 How it works
+
+```mermaid
+flowchart LR
+    A["🎞️ Video tab"] -->|picture and sound| B["🧩 Extension"]
+    B <-->|scene by scene| C["💻 Studio on your PC"]
+    C <-->|Colab CLI| D["⚡ Your Colab GPU"]
+    B --> E["📺 Kannada player<br>about a minute later"]
+```
+
+For each scene, the GPU does five things:
+
+```mermaid
+flowchart LR
+    S["Take voices out<br><b>Demucs</b>"] --> H["Hear the words<br><b>Whisper</b>"] --> G["Man or woman?<br><b>wav2vec2</b>"] --> W["Write Kannada<br><b>Gemma 4</b>"] --> V["Perform it<br><b>OmniVoice</b>"]
+```
+
+The sound goes from your PC to your own Colab session and nowhere else. More in [docs/DESIGN.md](docs/DESIGN.md).
+
+## 🚧 Known limits
+
+- **Best with English videos.** Other source languages do not work well yet.
+- **Numbers** can come out as gibberish.
+- **Crowds** share voices: there is one for women and one for men.
+- **Fast talk** can sound rushed, or make the player pause to catch up.
+- **Copy-protected films** (Netflix, Prime Video and similar) cannot be recorded.
+
+These are the plan for the [next version](docs/ROADMAP.md).
+
+## 📦 Models and licences
+
+| Job | Model | Licence |
+|---|---|---|
+| Separate voices from music | [Demucs](https://github.com/adefossez/demucs) `htdemucs` | MIT |
+| Hear the words | [Whisper large-v3-turbo](https://huggingface.co/deepdml/faster-whisper-large-v3-turbo-ct2) | MIT |
+| Man or woman | [wav2vec2 age-gender](https://huggingface.co/audeering/wav2vec2-large-robust-6-ft-age-gender) | CC BY-NC-SA 4.0 |
+| Write the Kannada | [Gemma 4 12B](https://huggingface.co/google/gemma-4-12B-it) | Apache 2.0 |
+| Speak it | [OmniVoice](https://huggingface.co/k2-fsa/OmniVoice) | CC BY-NC |
+
+> [!IMPORTANT]
+> Two of these models are for **non-commercial use only**, and Colab's rules do not allow serving media to others from
+> it. Use Live Dub for yourself, with videos you are allowed to watch.
+
+The two Kannada voices are synthetic, made with Indic Parler-TTS; no real person was copied.
+Demo scene: *Tears of Steel*, (CC) Blender Foundation, [mango.blender.org](https://mango.blender.org),
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), shortened and dubbed.
+
+## 🛠️ For developers
+
+```text
+extension/   the Chrome extension: plain JavaScript, no build step
+voice/       bridge.py runs on your PC, on_colab.py on the GPU, voices/ holds the two voices
+scripts/     dub a clip from the command line (needs Node.js and ffmpeg)
+tests/       npm test
+```

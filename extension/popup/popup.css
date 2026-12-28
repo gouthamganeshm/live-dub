@@ -7,8 +7,7 @@ button:disabled { opacity: .6; }
 label { display: grid; gap: 4px; margin-top: 12px; }
 label[hidden] { display: none; }
 label.check { display: flex; align-items: center; gap: 8px; }
-select, input[type=password] { width: 100%; box-sizing: border-box; padding: 6px; font: inherit; }
-details { margin-top: 12px; }
+select { width: 100%; box-sizing: border-box; padding: 6px; font: inherit; }
 #status { min-height: 20px; margin: 8px 0 0; }
 #status.error { color: light-dark(#b3261e, #ff8a80); }
-.note, details p { font-size: 12px; opacity: .75; }
+.note { font-size: 12px; opacity: .75; }

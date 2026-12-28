@@ -1,4 +1,4 @@
-import { isSpeech } from '../extension/offscreen/level.js';
+import { isSpeech } from '../extension/player/level.js';
 
 // Small PCM helpers. All samples are mono Int16Array.
 

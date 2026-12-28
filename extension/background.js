@@ -1,53 +1,29 @@
-// Starts and stops dubbing for one tab, and does what the offscreen page cannot:
-// storage, the badge, and talking to the tab.
+// Starts and stops dubbing for one tab: opens the player, keeps the state and the badge.
 import { DEFAULTS } from './settings.js';
 
-const OFFSCREEN = 'offscreen/offscreen.html';
 const setState = (state) => chrome.storage.session.set({ state });
 const getState = async () => (await chrome.storage.session.get('state')).state ?? { status: 'off' };
-const toEngine = (message) => chrome.runtime.sendMessage({ to: 'engine', ...message });
 
 chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
+chrome.storage.local.remove('apiKey'); // earlier versions kept a Gemini key here
 
-async function ensureOffscreen() {
-  if (await chrome.offscreen.hasDocument()) return;
-  await chrome.offscreen.createDocument({
-    url: OFFSCREEN,
-    reasons: ['USER_MEDIA'],
-    justification: 'Captures the tab audio, sends it for translation and plays the dub.',
-  });
-}
-
-// Some frames cannot be scripted. Dubbing still works there, only pause/seek hints and subtitles are lost.
+// Some frames cannot be scripted. Dubbing still works there, only the pause hints are lost.
 const watch = (target) =>
   chrome.scripting.executeScript({ target, files: ['content/video-watcher.js'] }).catch(() => {});
 
 async function start(tabId) {
   await stop();
-  const settings = { ...DEFAULTS, ...(await chrome.storage.local.get(DEFAULTS)) };
-  if (!settings.apiKey) throw new Error('Add your Gemini API key first.');
-  if (settings.mode === 'acted') {
-    // The player asks for the stream once it has loaded, because a stream ID lasts only seconds.
-    const { index, windowId } = await chrome.tabs.get(tabId);
-    await setState({ status: 'connecting', tabId });
-    const player = await chrome.tabs.create({ url: 'player/player.html', index: index + 1, windowId, openerTabId: tabId });
-    await setState({ status: 'connecting', tabId, playerTabId: player.id });
-    return;
-  }
-  await ensureOffscreen();
-  const streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: tabId });
+  // The player asks for the stream once it has loaded, because a stream ID lasts only seconds.
+  const { index, windowId } = await chrome.tabs.get(tabId);
   await setState({ status: 'connecting', tabId });
-  const reply = await toEngine({ type: 'start', streamId, tabId, settings });
-  if (reply?.error) throw new Error(reply.error);
-  await chrome.action.setBadgeText({ tabId, text: 'ON' });
-  await watch({ tabId, allFrames: true });
+  const player = await chrome.tabs.create({ url: 'player/player.html', index: index + 1, windowId, openerTabId: tabId });
+  await setState({ status: 'connecting', tabId, playerTabId: player.id });
 }
 
 async function stop(error) {
   const { tabId, playerTabId } = await getState();
   await setState({ status: 'off', error });
   if (playerTabId !== undefined) await chrome.tabs.remove(playerTabId).catch(() => {});
-  if (await chrome.offscreen.hasDocument()) await chrome.offscreen.closeDocument();
   if (tabId !== undefined) {
     await chrome.action.setBadgeText({ tabId, text: '' }).catch(() => {});
     await chrome.tabs.sendMessage(tabId, { type: 'end' }).catch(() => {});
@@ -70,14 +46,6 @@ const handlers = {
   playerReady,
   start: ({ tabId }) => start(tabId),
   stop: () => stop(),
-  // From the engine:
-  status: async ({ status, tabId }) => {
-    const state = await getState();
-    if (state.tabId === tabId) await setState({ ...state, status });
-  },
-  failed: ({ error }) => stop(error),
-  subtitle: ({ tabId, frameId, text }) =>
-    chrome.tabs.sendMessage(tabId, { type: 'subtitle', text }, { frameId }).catch(() => {}),
 };
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {

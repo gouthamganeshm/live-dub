@@ -1,23 +1,20 @@
 // Watches another tab about a minute late: records its picture and sound, has each scene dubbed,
 // and replays it with the dub in step.
-import { LANGUAGES } from '../languages.js';
 import { DEFAULTS } from '../settings.js';
-import { MediaState } from '../offscreen/media-state.js';
-import { isSpeech } from '../offscreen/level.js';
-import { sceneVoices, speakScene, writeScene } from '../translators/gemini-acted.js';
-import * as omniVoice from '../translators/omnivoice.js';
+import * as studio from '../studio.js';
 import { Director } from './director.js';
 import { DubTrack } from './dub-track.js';
 import { Downmix } from './downmix.js';
+import { isSpeech } from './level.js';
+import { MediaState } from './media-state.js';
 import { ReplayPicture } from './replay-picture.js';
 import { ReplaySound } from './replay-sound.js';
 import { SceneCutter } from './scenes.js';
-import { wavBase64 } from './wav.js';
 
+const START_LEAD = 55; // begin this far behind: a scene lasts up to 28 s and then takes up to as long to dub
 const HOLD_LEAD = 150; // pause the original when this far ahead...
 const RELEASE_LEAD = 90; // ...and let it go on again here
 const FLUSH_BLOCKS = 30;
-const WHOLE_SOUND_LOW = 0.15; // under the dub, only when voices could not be separated from the music
 
 const $ = (id) => document.getElementById(id);
 const video = $('video');
@@ -35,8 +32,8 @@ else await run(job).catch((error) => fail(error.message));
 
 async function run({ streamId, tabId, settings: chosen }) {
   let settings = { ...DEFAULTS, ...chosen };
-  const useOmniVoice = settings.voice === 'omnivoice' && omniVoice.speaks(settings.languageCode);
-  if (useOmniVoice) await omniVoice.checkReady();
+  const { languageCode } = settings;
+  await studio.checkReady();
 
   const source = { chromeMediaSource: 'tab', chromeMediaSourceId: streamId };
   const stream = await navigator.mediaDevices.getUserMedia({
@@ -67,24 +64,14 @@ async function run({ streamId, tabId, settings: chosen }) {
   dub.volume = settings.dubVolume;
 
   // --- Dubbing -------------------------------------------------------------
-  const apiKey = settings.apiKey;
-  const language = LANGUAGES.find(([code]) => code === settings.languageCode)[1];
-  const voices = sceneVoices(settings.languageCode);
   const director = new Director(
     {
-      write: (samples, earlier) => writeScene({ apiKey, language, earlier, wavBase64: wavBase64(samples, 16000) }),
-      speak: async (lines) => {
-        if (useOmniVoice) return omniVoice.speakLines({ lines, languageCode: settings.languageCode });
-        const bytes = await speakScene({ apiKey, voices, lines });
-        return new Int16Array(bytes.buffer, bytes.byteOffset, bytes.byteLength >> 1);
+      write: async ({ start, end }, earlier) => {
+        const { background, lines } = await studio.prepareScene({ stereo: sound.between(start, end), languageCode, earlier });
+        sound.addBackground(start, background);
+        return lines;
       },
-      keepBackground: async ({ start, end }) => {
-        try {
-          sound.addBackground(start, await omniVoice.removeVoices(sound.between(start, end)));
-        } catch (error) {
-          problem = `Music is quieter while people talk in some scenes: ${error.message}`;
-        }
-      },
+      speak: (lines) => studio.speakLines({ lines, languageCode }),
     },
     {
       onLines: (lines) => dub.add(lines),
@@ -96,7 +83,7 @@ async function run({ streamId, tabId, settings: chosen }) {
 
   // --- Sound in ------------------------------------------------------------
   const capture = new AudioContext({ sampleRate: 48000 });
-  await capture.audioWorklet.addModule('../offscreen/capture-worklet.js');
+  await capture.audioWorklet.addModule('capture-worklet.js');
   const tap = new AudioWorkletNode(capture, 'capture', {
     channelCount: 2,
     channelCountMode: 'explicit',
@@ -154,7 +141,7 @@ async function run({ streamId, tabId, settings: chosen }) {
   chrome.runtime.onMessage.addListener((message, sender) => {
     if (message.to !== 'engine') return;
     if (message.type === 'settings') {
-      settings = { ...DEFAULTS, ...message.settings, languageCode: settings.languageCode };
+      settings = { ...DEFAULTS, ...message.settings, languageCode };
       dub.volume = settings.dubVolume;
     }
     if (sender.tab?.id !== tabId) return;
@@ -167,7 +154,7 @@ async function run({ streamId, tabId, settings: chosen }) {
     const now = sound.position;
     const lead = cutter.length - now;
     const idle = finished || idleBlocks >= FLUSH_BLOCKS;
-    if (!started) started = director.done >= 2 || (idle && director.done > 0 && !director.waiting);
+    if (!started) started = (director.done >= 2 && lead >= START_LEAD) || (idle && director.done > 0 && !director.waiting);
 
     const atEnd = started && idle && !director.waiting && lead < 0.4;
     const ready = started && !atEnd && director.readyUntil - now > (sound.playing ? 0.2 : 1);
@@ -187,7 +174,7 @@ async function run({ streamId, tabId, settings: chosen }) {
 
     // Under the dub, the voice-free track replaces the original, so music and effects never change.
     const separated = sound.hasBackground(now);
-    const voices = !dub.covers(now) ? 1 : separated ? settings.originalVoice : Math.max(settings.originalVoice, WHOLE_SOUND_LOW);
+    const voices = dub.covers(now) && separated ? settings.originalVoice : 1;
     original.gain.setTargetAtTime(voices, output.currentTime, 0.08);
     background.gain.setTargetAtTime(separated ? 1 - voices : 0, output.currentTime, 0.08);
 

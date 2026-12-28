@@ -1,5 +1,5 @@
 // Cuts the recorded sound into scenes, at a quiet moment where possible.
-import { isSpeech } from '../offscreen/level.js';
+import { isSpeech } from './level.js';
 
 const BLOCK_SEC = 0.1;
 const FIRST = { min: 8, max: 14 }; // a short first scene gets the dub started sooner
