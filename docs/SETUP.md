@@ -2,7 +2,7 @@
 
 From nothing to your first dubbed video. No experience with Colab, Hugging Face or the command line is needed.
 
-**Time:** about 20 minutes the first time, mostly waiting. After that, 6 to 8 minutes to start.
+**Time:** about 20 minutes the first time, mostly waiting. After that, about 8 minutes to start.
 **Cost:** nothing.
 
 1. [What you need](#1-what-you-need)
@@ -152,16 +152,9 @@ system's password store, so you are not asked again.
 
 ### Wait until it is ready
 
-```text
-00:08:34 asking Colab for a free GPU
-00:09:07 installing
-00:10:56 downloading and loading the models
-00:12:32 loading the script writer
-00:14:46 ready
-The dubbing studio is ready. Use the extension; press Ctrl+C here when you are done.
-```
+<img src="media/setup/ready.png" alt="The studio window: the last line says The dubbing studio is ready" width="820">
 
-This took 6 minutes in our test and can take longer. It happens **every time**, because Colab gives you an empty computer
+This took 8 minutes in our test and can take longer; *loading the script writer* alone took over 3 minutes. It happens **every time**, because Colab gives you an empty computer
 and the models have to be downloaded to it again. That download does not use your own internet connection.
 
 **Leave this window open** while you dub.
@@ -209,8 +202,10 @@ whichever page you are on. It only acts on a tab after you press **Dub this tab*
 
 ## 9. Stop, and start again another day
 
-**Stop:** click the studio window, press **Ctrl+C** and wait for `Stopped. The GPU is free.` If Windows asks *Terminate
-batch job (Y/N)?*, press **Y** and Enter.
+**Stop:** click the studio window and press **Ctrl+C**. Wait for `Stopped. The GPU is free.` (**1**). When Windows asks
+*Terminate batch job (Y/N)?* (**2**), press **Y** and **Enter**.
+
+<img src="media/setup/stopped.png" alt="The studio window: Stopped, the GPU is free is marked 1, Terminate batch job is marked 2" width="560">
 
 > [!IMPORTANT]
 > Do not just close the window: the GPU could keep running and use up your free Colab time. If it happened, use the
@@ -249,8 +244,19 @@ Documentation: [github.com/googlecolab/google-colab-cli](https://github.com/goog
 
 ## 11. Hugging Face: do I need an account?
 
-**No.** No account, token or CLI. All models used here are public, and Colab downloads them without signing in: most from
-Hugging Face, the script writer from Ollama, and the voice separator from its makers.
+**No.** No account, no token, no CLI, and **no approval to ask for**. All models used here are public, and Colab downloads
+them without signing in:
+
+| Model | Comes from | Approval on Hugging Face |
+|---|---|---|
+| OmniVoice (`k2-fsa/OmniVoice`) | Hugging Face | Not needed |
+| Whisper (`deepdml/faster-whisper-large-v3-turbo-ct2`) | Hugging Face | Not needed |
+| Man or woman (`audeering/wav2vec2-large-robust-6-ft-age-gender`) | Hugging Face | Not needed |
+| Demucs (`adefossez/HTDemucs`) | Hugging Face | Not needed |
+| Gemma 4 (`gemma4:12b-it-qat`) | Ollama | Hugging Face is not used |
+
+Checked on 29 December 2026, on a new Colab computer without any Hugging Face token. A model's owner can change this later; its Hugging Face page would then say *You need to
+agree to share your contact information to access this model*.
 
 While loading models by hand you may see *"You are sending unauthenticated requests to the HF Hub. Please set a
 HF_TOKEN"*. It is only a hint about download speed, and you can ignore it.
@@ -259,8 +265,9 @@ HF_TOKEN"*. It is only a hint about download speed, and you can ignore it.
 <summary><b>If you want an account anyway, to try other models yourself</b></summary>
 <br>
 
-Some models on Hugging Face are *gated*: you must sign in and accept their terms. None in this project is, and the studio
-does not read a Hugging Face token. For your own experiments:
+Some models on Hugging Face are *gated*: you must sign in and accept their terms. Examples are other Kannada voices, such
+as `ai4bharat/indic-parler-tts`, `ai4bharat/IndicF5` and `bodhan-ai/indic-speak`. Live Dub does not use them and does not
+read a Hugging Face token. For your own experiments:
 
 1. Create a free account at [huggingface.co/join](https://huggingface.co/join) and confirm your email address.
 2. Open the page of the gated model and accept its terms there.

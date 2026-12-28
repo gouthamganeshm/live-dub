@@ -7,6 +7,7 @@
   <img src="https://img.shields.io/badge/Chrome-140%2B-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Chrome 140 or newer">
   <img src="https://img.shields.io/badge/GPU-free%20Google%20Colab-F9AB00?style=for-the-badge&logo=googlecolab&logoColor=white" alt="Runs on a free Google Colab GPU">
   <img src="https://img.shields.io/badge/API%20keys-none-2e7d32?style=for-the-badge" alt="No API keys">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-6f42c1?style=for-the-badge" alt="Licence: MIT"></a>
 </p>
 
 <p align="center">
@@ -55,7 +56,7 @@ New to Colab or Hugging Face? That is fine: you never open a notebook or write c
 | 🐍 | **[Python 3.12+](https://www.python.org/downloads/)** | **Yes.** On Windows, tick *Add python.exe to PATH* if the installer offers it |
 | ⌨️ | **Google Colab CLI** | No, `start.bat` / `start.sh` installs it. You only sign in to Google once |
 | 🤖 | **AI models** | No, they are downloaded on Colab, not on your PC |
-| 🤗 | **Hugging Face account, token or CLI** | Not needed, all models are public |
+| 🤗 | **Hugging Face account, token or CLI** | Not needed. None of the models asks for approval |
 | 🔑 | **API keys, paid plan, graphics card** | Not needed |
 
 Tested on **Windows 11**. Google's Colab CLI is officially for macOS and Linux; it works on Windows in our tests, while
@@ -87,7 +88,7 @@ window (**3**). Google's pages say *Google Auth Library* and *gcloud CLI*; that 
 
 **4. Wait for "The dubbing studio is ready"**
 
-About 6 to 8 minutes, every time you start. Leave the window open.
+About 8 minutes, every time you start. Leave the window open.
 
 **5. Add the extension** (first time only)
 
@@ -123,22 +124,40 @@ Press **Ctrl+C** in the studio window, so that your free GPU time is not used up
 
 ## 🧠 How it works
 
+Five open AI models work like a small film crew on your free GPU:
+
+| | Role | Model | What it does |
+|---|---|---|---|
+| 🎚️ | **Sound engineer** | Demucs | Takes the voices out, keeps music and effects |
+| 👂 | **Listener** | Whisper | Writes down every word, and when it was said |
+| 🕵️ | **Casting** | wav2vec2 | Hears whether a man or a woman speaks |
+| ✍️ | **Script writer** | Gemma 4 | Writes the line the way people say it in Kannada |
+| 🎭 | **Voice actor** | OmniVoice | Speaks it, in the time there is |
+
 ```mermaid
 flowchart LR
-    A["🎞️ Video tab"] -->|picture and sound| B["🧩 Extension"]
-    B <-->|scene by scene| C["💻 Studio on your PC"]
-    C <-->|Colab CLI| D["⚡ Your Colab GPU"]
-    B --> E["📺 Kannada player<br>about a minute later"]
+    tab["🎞️ Video tab"] -->|picture and sound| player["📺 Player<br>a minute behind"]
+    player -->|a scene| studio["🎛️ Studio<br>on your PC"]
+    studio -->|Colab CLI| demucs
+    subgraph gpu["⚡ Your Colab GPU"]
+        demucs["🎚️ Demucs"] --> whisper["👂 Whisper"] --> wav["🕵️ wav2vec2"] --> gemma["✍️ Gemma 4"] --> omni["🎭 OmniVoice"]
+    end
+    omni -->|Kannada voices,<br>music and effects| player
 ```
 
-For each scene, the GPU does five things:
+**One line's journey**, from the demo film:
 
-```mermaid
-flowchart LR
-    S["Take voices out<br><b>Demucs</b>"] --> H["Hear the words<br><b>Whisper</b>"] --> G["Man or woman?<br><b>wav2vec2</b>"] --> W["Write Kannada<br><b>Gemma 4</b>"] --> V["Perform it<br><b>OmniVoice</b>"]
-```
+| | |
+|---|---|
+| 👂 heard at 13.1 s | *I'm not freaked out by it.* |
+| 🕵️ cast | a woman |
+| ✍️ written | **ನನಗೆ ಭಯ ಆಗ್ತಿಲ್ಲ.** |
+| 🎭 spoken | in the female voice, starting at 13.1 s, over the film's own music |
 
-The sound goes from your PC to your own Colab session and nowhere else. More in [docs/DESIGN.md](docs/DESIGN.md).
+The models never talk to each other directly: a small program on the GPU hands each one's result to the next. The sound goes
+from your PC to your own Colab session and nowhere else.
+
+📖 **[The full story](docs/HOW-IT-WORKS.md)**: every step, the messages between the parts, timings, and why these models.
 
 ## 🚧 Known limits
 
@@ -164,7 +183,7 @@ The first four are the plan for the [next version](docs/ROADMAP.md).
 > Two of these models are for **non-commercial use only**, and Colab's rules do not allow serving media to others from
 > it. Use Live Dub for yourself, with videos you are allowed to watch.
 
-The two Kannada voices are synthetic, made with Indic Parler-TTS; no real person was copied.
+The two Kannada voices are synthetic, made with Indic Parler-TTS (Apache 2.0); no real person was copied.
 Demo scene: *Tears of Steel*, (CC) Blender Foundation, [mango.blender.org](https://mango.blender.org),
 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), shortened and dubbed.
 
@@ -176,3 +195,16 @@ voice/       bridge.py runs on your PC, on_colab.py on the GPU, voices/ holds th
 scripts/     dub a clip from the command line (needs Node.js and ffmpeg)
 tests/       npm test
 ```
+
+## 📝 Good to know
+
+> [!WARNING]
+> **This project is vibe coded.** The code was written with AI. It comes without any warranty, so use it at your own risk.
+
+**Licence:** the code is free to use, change and share under the [MIT License](LICENSE). The AI models, the voice samples and
+the demo film are not part of it; they keep [their own licences](#-models-and-licences), and two of the models are for
+non-commercial use only.
+
+**Credit:** if you use this AI workflow in your own work, please give proper credit, for example:
+
+> Based on [Live Dub](https://github.com/gouthamganeshm/live-dub) by gouthamganeshm, with Demucs, Whisper, wav2vec2 (audeering), Gemma 4 and OmniVoice.
