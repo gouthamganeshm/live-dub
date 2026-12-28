@@ -1,0 +1,10 @@
+{
+  "name": "kannada-dub",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "voice": "python -X utf8 voice/bridge.py",
+    "proof": "node scripts/voice-proof.mjs"
+  }
+}

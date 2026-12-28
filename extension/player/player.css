@@ -1,0 +1,16 @@
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: grid; grid-template-rows: minmax(0, 1fr) auto; background: #000; color: #fff; font: 16px/1.4 system-ui, sans-serif; }
+#stage { position: relative; display: grid; place-items: center; overflow: hidden; }
+#crop { position: relative; overflow: hidden; }
+#video { position: absolute; max-width: none; }
+#caption { position: absolute; bottom: 5%; max-width: 80%; margin: 0; padding: 6px 16px; border-radius: 6px; background: rgb(0 0 0 / .75); font: 26px/1.4 "Nirmala UI", "Noto Sans Kannada", sans-serif; text-align: center; }
+#caption:empty { display: none; }
+#notice { position: absolute; inset: 0; display: grid; place-content: center; gap: 8px; padding: 24px; background: rgb(0 0 0 / .8); text-align: center; }
+#notice[hidden] { display: none; }
+#headline { font-size: 24px; }
+#bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; background: #1b1b1b; }
+#info { flex: 1; min-width: 160px; font-size: 14px; color: #ccc; }
+button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 6px; background: #3a3a3a; color: #fff; font: inherit; cursor: pointer; }
+button:hover { background: #4a4a4a; }
+button:focus-visible { outline: 2px solid #fff; }

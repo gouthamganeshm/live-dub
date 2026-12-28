@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Live Dub",
+  "version": "0.2.0",
+  "description": "Dubs the speech in any tab into Kannada or another language, keeping the speaker's tone.",
+  "minimum_chrome_version": "140",
+  "permissions": ["tabCapture", "offscreen", "storage", "scripting", "webNavigation"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_popup": "popup/popup.html", "default_title": "Live Dub" }
+}
