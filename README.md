@@ -27,7 +27,7 @@
 
 ## 🎬 See it, and hear it
 
-https://github.com/user-attachments/assets/1edf1513-520a-4f95-abcd-3788372c2195
+https://github.com/user-attachments/assets/ae0e572b-93a5-4d6e-90aa-4d5fa945017a
 
 <p align="center">
   <b>🔊 Press play, then turn the sound on with the speaker button</b><br>
