@@ -115,6 +115,11 @@ delete or move it later.
 |---|---|
 | Open the folder and double-click **`start.bat`** | Open a terminal in the folder and run `sh start.sh` |
 
+<img src="media/setup/folder.png" alt="The live-dub folder with the file start marked 1 and the folder extension marked 2" width="620">
+
+**1** is the file to open now. Windows may show it as **`start`** with the type *Windows Batch File*, without `.bat`.
+**2** is the folder Chrome needs in step 7.
+
 If Windows says *"Windows protected your PC"*, choose **More info → Run anyway**. It shows this for scripts downloaded
 from the internet; you can open `start.bat` in Notepad to see what it does.
 
@@ -123,25 +128,26 @@ two and changes nothing else on your PC.
 
 ### Sign in to Google (first time only)
 
-The window then shows a long link and waits:
+The window then shows a long link and waits. You copy the link (**1**), get a code from Google (**2**) and paste it back
+into the window (**3**).
 
-```text
-To authorize colab-cli, visit this URL in any browser:
+<img src="media/setup/sign-in-window.png" alt="The studio window: the link to copy is marked 1, the place to paste the code is marked 3" width="820">
 
-  https://accounts.google.com/o/oauth2/auth?...
-
-After approving, Google will display an authorization code.
-Enter the authorization code:
-```
-
-1. **Copy the whole link.** In the Windows terminal, select it with the mouse and right-click to copy. Do not use Ctrl+C
+1. **Copy the whole link**, from `https://` to the end, over all its lines. In the Windows terminal, select it with the mouse and right-click to copy. Do not use Ctrl+C
    here: without a selection it stops the studio.
 2. **Paste it into your browser** and choose the Google account from step 4.
-3. **Approve.** The request comes from Google's own Colab tool. It asks for your basic profile and email, Colab, Google
-   Cloud, and the Drive files the tool itself creates. This project uses only Colab.
-4. Google shows a **code**. Copy it, go back to the window, paste it (right-click or **Ctrl+V**) and press **Enter**.
+3. **Approve.** It asks for your basic profile and email, Colab, Google Cloud, and the Drive files the tool itself
+   creates. This project uses only Colab.
+4. Google shows a **code**. Press **Copy**, go back to the window, paste it (right-click or **Ctrl+V**) and press **Enter**.
 
-This code is the only "token" in the whole setup. It works once; do not share it. The sign-in is then kept in your
+<img src="media/setup/google-sign-in.png" alt="Google's sign-in page, which says: to continue to Google Auth Library" width="330"> <img src="media/setup/google-code.png" alt="Google's page with the code and a Copy button, marked 2" width="330">
+
+> [!NOTE]
+> **The names on Google's pages look different, and that is normal.** The Colab CLI uses Google's general sign-in, so the
+> first page says *Google Auth Library* and the last one *Sign in to the gcloud CLI*. You do not need to install gcloud
+> or run the command shown there. Check that the address starts with `https://accounts.google.com/`.
+
+The code is the only "token" in the whole setup. It works once; do not share it. The sign-in is then kept in your
 system's password store, so you are not asked again.
 
 ### Wait until it is ready
@@ -170,10 +176,12 @@ Once only:
 4. Choose the folder named **`extension`** inside `live-dub`, not `live-dub` itself.
 5. Click the puzzle icon in the toolbar and then the pin next to **Live Dub**, so its button stays visible.
 
-<img src="media/popup.png" alt="The Live Dub popup: a red button Dub this tab, language, two volume sliders and a subtitle switch" width="270">
+<img src="media/setup/add-extension.png" alt="Chrome's extensions page: Developer mode is marked 1, Load unpacked 2, and the Live Dub card 3" width="820">
 
-Chrome warns that it can read and change data on all websites. It needs that to find the video on whichever page you are
-on. It only acts on a tab after you press **Dub this tab**.
+Turn on **1**, click **2**, and Live Dub appears as in **3**.
+
+Under **Details**, Chrome lists that Live Dub can read and change data on all websites. It needs that to find the video on
+whichever page you are on. It only acts on a tab after you press **Dub this tab**.
 
 ## 8. Dub a video
 
@@ -183,6 +191,12 @@ on. It only acts on a tab after you press **Dub this tab**.
 4. Watch in that **player tab**. Leave the original tab open and playing, because the player records it. If it runs too
    far ahead, it is paused for a moment and goes on by itself.
 5. To stop, click **Live Dub → Stop dubbing**, or close the player tab.
+
+<img src="media/popup.png" alt="The Live Dub popup: a red button Dub this tab, language, two volume sliders and a subtitle switch" width="270">
+
+*The Live Dub button opens this. Below, the player while it dubs* Tears of Steel *((CC) Blender Foundation, [mango.blender.org](https://mango.blender.org), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)):*
+
+<img src="media/setup/player.jpg" alt="The player with a film scene, Kannada subtitles, and the buttons Pause, Back 10 s, Full screen and Go to original tab" width="760">
 
 | Setting | What it does |
 |---|---|

@@ -1,5 +1,6 @@
 @echo off
 rem Starts the dubbing studio. The first time, it also installs what it needs into the .venv folder.
+title Live Dub studio
 cd /d "%~dp0"
 if not exist .venv\Scripts\python.exe (
   echo Preparing for the first time, this takes a minute...

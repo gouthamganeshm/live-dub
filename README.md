@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.3.0-b3261e?style=for-the-badge" alt="Version 0.3.0">
+  <img src="https://img.shields.io/badge/version-0.3.1-b3261e?style=for-the-badge" alt="Version 0.3.1">
   <img src="https://img.shields.io/badge/Chrome-140%2B-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Chrome 140 or newer">
   <img src="https://img.shields.io/badge/GPU-free%20Google%20Colab-F9AB00?style=for-the-badge&logo=googlecolab&logoColor=white" alt="Runs on a free Google Colab GPU">
   <img src="https://img.shields.io/badge/API%20keys-none-2e7d32?style=for-the-badge" alt="No API keys">
@@ -73,11 +73,17 @@ git clone https://github.com/gouthamganeshm/live-dub.git
 
 | Windows | macOS / Linux |
 |---|---|
-| Double-click `start.bat` | `sh start.sh` |
+| Double-click `start.bat` (Windows may show it as just `start`) | `sh start.sh` |
 
 **3. Sign in to Google** (first time only)
 
-Open the long link it shows, approve, copy the code Google gives you, and paste it into the window.
+Copy the long link (**1**) into your browser, approve, copy the code Google gives you (**2**), and paste it into the
+window (**3**). Google's pages say *Google Auth Library* and *gcloud CLI*; that is normal.
+
+<p>
+  <img src="docs/media/setup/sign-in-window.png" alt="The studio window: the link to copy is marked 1, the place to paste the code is marked 3" width="640">
+  <img src="docs/media/setup/google-code.png" alt="Google's page with the code and a Copy button, marked 2" width="190">
+</p>
 
 **4. Wait for "The dubbing studio is ready"**
 
@@ -85,7 +91,9 @@ About 6 to 8 minutes, every time you start. Leave the window open.
 
 **5. Add the extension** (first time only)
 
-Open `chrome://extensions` → turn on **Developer mode** → **Load unpacked** → choose the `extension` folder.
+Open `chrome://extensions` → turn on **Developer mode** (**1**) → **Load unpacked** (**2**) → choose the `extension` folder.
+
+<img src="docs/media/setup/add-extension.png" alt="Chrome's extensions page: Developer mode is marked 1, Load unpacked 2, and the Live Dub card 3" width="760">
 
 **6. Dub something**
 
@@ -140,7 +148,7 @@ The sound goes from your PC to your own Colab session and nowhere else. More in 
 - **Fast talk** can sound rushed, or make the player pause to catch up.
 - **Copy-protected films** (Netflix, Prime Video and similar) usually cannot be recorded.
 
-These are the plan for the [next version](docs/ROADMAP.md).
+The first four are the plan for the [next version](docs/ROADMAP.md).
 
 ## 📦 Models and licences
 

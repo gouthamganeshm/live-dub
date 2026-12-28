@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Live Dub",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Dubs the speech in any tab into everyday Kannada, keeping its music and effects.",
   "minimum_chrome_version": "140",
   "permissions": ["tabCapture", "storage", "scripting", "webNavigation"],
