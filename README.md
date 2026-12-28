@@ -31,7 +31,7 @@ https://github.com/user-attachments/assets/ae0e572b-93a5-4d6e-90aa-4d5fa945017a
 
 <p align="center">
   <b>🔊 Press play, then turn the sound on with the speaker button</b><br>
-  33 seconds: the original first, then the Kannada dub
+  33 seconds: the original first, then the Kannada dub. If it does not start, reload the page.
 </p>
 
 The Kannada voices, words and timing are the studio's real output, mistakes included. Only the picture and subtitles
