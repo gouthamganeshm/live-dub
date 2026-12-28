@@ -15,6 +15,7 @@
 </p>
 
 <p align="center">
+  <a href="#-before-you-start">What you need</a> ·
   <a href="#-get-started">Get started</a> ·
   <a href="docs/SETUP.md">Setup guide</a> ·
   <a href="#-how-it-works">How it works</a> ·
@@ -43,11 +44,26 @@ were put together afterwards.
 | 🌐 **Not tied to one site** | It follows the tab's sound, so it works with ordinary web players |
 | 🔑 **No keys, no fees** | Open models on a free Colab GPU, under your own Google account |
 
+## ✅ Before you start
+
+New to Colab or Hugging Face? That is fine: you never open a notebook or write code.
+
+| | What | Do I set it up? |
+|---|---|---|
+| 👤 | **Google account** | **Yes.** A free, personal Gmail account. It gives you the GPU on [Google Colab](https://colab.research.google.com) |
+| 🌐 | **Google Chrome 140+** | **Yes** |
+| 🐍 | **[Python 3.12+](https://www.python.org/downloads/)** | **Yes.** On Windows, tick *Add python.exe to PATH* if the installer offers it |
+| ⌨️ | **Google Colab CLI** | No, `start.bat` / `start.sh` installs it. You only sign in to Google once |
+| 🤖 | **AI models** | No, they are downloaded on Colab, not on your PC |
+| 🤗 | **Hugging Face account, token or CLI** | Not needed, all models are public |
+| 🔑 | **API keys, paid plan, graphics card** | Not needed |
+
+Tested on **Windows 11**. Google's Colab CLI is officially for macOS and Linux; it works on Windows in our tests, while
+macOS and Linux are untested with this project.
+
 ## 🚀 Get started
 
-You need **Chrome 140+**, **[Python 3.12+](https://www.python.org/downloads/)** and a **Google account**. That is all.
-
-**1. Get the files**
+**1. Get the files** and keep the folder where it is. [Download the ZIP](https://github.com/gouthamganeshm/live-dub/archive/refs/heads/main.zip) and unpack it, or:
 
 ```sh
 git clone https://github.com/gouthamganeshm/live-dub.git
@@ -57,23 +73,45 @@ git clone https://github.com/gouthamganeshm/live-dub.git
 
 | Windows | macOS / Linux |
 |---|---|
-| Double-click `start.bat` | `./start.sh` |
+| Double-click `start.bat` | `sh start.sh` |
 
-The first time, it asks you to sign in to Google. Then wait a few minutes for **"The dubbing studio is ready"**.
+**3. Sign in to Google** (first time only)
 
-**3. Add the extension**
+Open the long link it shows, approve, copy the code Google gives you, and paste it into the window.
+
+**4. Wait for "The dubbing studio is ready"**
+
+About 6 to 8 minutes, every time you start. Leave the window open.
+
+**5. Add the extension** (first time only)
 
 Open `chrome://extensions` → turn on **Developer mode** → **Load unpacked** → choose the `extension` folder.
 
-**4. Dub something**
+**6. Dub something**
 
-Play a video, click **Live Dub**, then **Dub this tab**. The Kannada player opens and starts about a minute later.
+Play an English video, click **Live Dub**, then **Dub this tab**. The Kannada player opens and starts about a minute later.
 
-**5. Finish**
+**7. Finish**
 
 Press **Ctrl+C** in the studio window, so that your free GPU time is not used up.
 
-📖 Stuck, or new to this? The **[setup guide](docs/SETUP.md)** goes through every step, with fixes for common problems.
+> [!TIP]
+> The **[setup guide](docs/SETUP.md)** explains every step in detail: what Colab, its CLI and Hugging Face are, the sign-in,
+> how to check or stop the GPU, and fixes for common problems.
+
+<details>
+<summary><b>Quick answers</b></summary>
+<br>
+
+| | |
+|---|---|
+| **Is the GPU still running?** | Windows: `.venv\Scripts\colab sessions` · macOS / Linux: `.venv/bin/colab sessions` |
+| **Stop it by hand** | the same, with `stop -s live-dub` instead of `sessions` |
+| **Colab refuses a GPU (`412`)** | One is already in use, or the free quota is used up. Close other notebooks or try later |
+| **What went wrong?** | Look at the last lines of `studio.log` in the project folder |
+| **Something else** | [Troubleshooting](docs/SETUP.md#12-if-something-goes-wrong) |
+
+</details>
 
 ## 🧠 How it works
 
@@ -100,7 +138,7 @@ The sound goes from your PC to your own Colab session and nowhere else. More in 
 - **Numbers** can come out as gibberish.
 - **Crowds** share voices: there is one for women and one for men.
 - **Fast talk** can sound rushed, or make the player pause to catch up.
-- **Copy-protected films** (Netflix, Prime Video and similar) cannot be recorded.
+- **Copy-protected films** (Netflix, Prime Video and similar) usually cannot be recorded.
 
 These are the plan for the [next version](docs/ROADMAP.md).
 

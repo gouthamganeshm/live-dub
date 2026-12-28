@@ -5,7 +5,7 @@
 Nothing is opened to the internet: the extension talks to this program on 127.0.0.1, and this program
 runs code in the Colab session through the official Colab CLI.
 """
-import base64, hashlib, io, json, os, re, shutil, subprocess, sys, sysconfig, threading, time
+import base64, hashlib, io, json, os, re, shutil, subprocess, sys, sysconfig, threading, time, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -19,14 +19,23 @@ PORT = 8765
 ENDED = 'the Colab session has ended: start the studio again'
 SESSION = 'live-dub'
 HERE = Path(__file__).parent
+LOG = HERE.parent / 'studio.log'
 # pip puts the program next to Python, or in the user's own folder, which is often not on the PATH.
 PLACES = [Path(sys.executable).parent, sysconfig.get_path('scripts'), sysconfig.get_path('scripts', sysconfig.get_preferred_scheme('user'))]
 COLAB = shutil.which('colab', path=os.pathsep.join(map(str, PLACES))) or shutil.which('colab')
 
 
+def tell(*words):
+    """Prints a line in the window and keeps it in studio.log, to look up what happened."""
+    line = ' '.join(map(str, words))
+    print(line, flush=True)
+    with LOG.open('a', encoding='utf-8') as log:
+        log.write(line + '\n')
+
+
 def cli(*args):
     """Colab CLI, with its output shown only when it fails."""
-    done = subprocess.run([COLAB, *args], capture_output=True, encoding='utf-8', errors='replace',
+    done = subprocess.run([COLAB, *args], capture_output=True, stdin=subprocess.DEVNULL, encoding='utf-8', errors='replace',
                           env={**os.environ, 'PYTHONUTF8': '1'})
     if done.returncode:
         raise RuntimeError((done.stdout + done.stderr).strip()[-600:])
@@ -87,17 +96,18 @@ class Voice:
                 cli('upload', '-s', SESSION, str(file), f'/content/voices/{file.name}')
             self.run(f'{code}\nvoice_version = {version!r}')
         while True:
-            got = json.loads(self.run("import json; print(json.dumps({k: v for k, v in voice_state.items() if k in ('status', 'error')}))"))
+            got = json.loads(self.run("import json; print(json.dumps({k: v for k, v in voice_state.items() if k in ('status', 'error', 'writer_steps')}))"))
             if got['status'] == 'failed':
                 raise RuntimeError(got['error'])
             self.say(got['status'])
             if got['status'] == 'ready':
+                tell('         script writer:', got.get('writer_steps', ''))
                 return
             time.sleep(5)
 
     def say(self, status):
         if status != self.status:
-            print(time.strftime('%H:%M:%S'), status, flush=True)
+            tell(time.strftime('%H:%M:%S'), status)
         self.status = status
 
     def ask(self, code):
@@ -121,8 +131,8 @@ class Voice:
         length = min(len(samples), len(rest))
         same_length[:length] = rest[:length]
         split, heard, written = got['took']
-        print(time.strftime('%H:%M:%S'), f"{len(samples) / 48000:.1f} s scene, {len(got['lines'])} lines in {time.time() - began:.1f} s "
-              f'(voices out {split}, listening {heard}, writing {written})', flush=True)
+        tell(time.strftime('%H:%M:%S'), f"{len(samples) / 48000:.1f} s scene, {len(got['lines'])} lines in {time.time() - began:.1f} s "
+              f'(voices out {split}, listening {heard}, writing {written})')
         return {'sound': base64.b64encode(same_length.tobytes()).decode(), 'lines': got['lines']}
 
     def speak(self, lines):
@@ -134,7 +144,7 @@ class Voice:
             samples, _ = sf.read(io.BytesIO(base64.b64decode(item)), dtype='int16')
             seconds += len(samples) / 24000
             clips.append(base64.b64encode(samples.tobytes()).decode())
-        print(time.strftime('%H:%M:%S'), f'{seconds:.1f} s of speech in {time.time() - began:.1f} s', flush=True)
+        tell(time.strftime('%H:%M:%S'), f'{seconds:.1f} s of speech in {time.time() - began:.1f} s')
         return clips
 
 
@@ -189,12 +199,23 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     sys.stdout.reconfigure(encoding='utf-8')
+    try:
+        urllib.request.urlopen(f'http://127.0.0.1:{PORT}/status', timeout=2)
+        return print('The studio is already running in another window. Use that one, and close this.')
+    except OSError:
+        pass  # nothing answers: this is the only one
+    LOG.write_text('', encoding='utf-8')
+    try:
+        state.client.list_assignments()  # the first time, this asks the user to sign in to Google
+    except KeyboardInterrupt:
+        return
+    except Exception as error:
+        return tell('Could not sign in to Google. Start the studio again and use the new link.\n', error)
     server = ThreadingHTTPServer(('127.0.0.1', PORT), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
-        state.client.list_assignments()  # the first time, this asks the user to sign in to Google
         voice.start()
-        print('The dubbing studio is ready. Use the extension; press Ctrl+C here when you are done.', flush=True)
+        tell('The dubbing studio is ready. Use the extension; press Ctrl+C here when you are done.')
         while True:
             for _ in range(60):
                 time.sleep(2)
@@ -204,14 +225,15 @@ def main():
     except KeyboardInterrupt:
         pass
     except Exception as error:
-        print('Stopped:', error, flush=True)
+        tell('Stopped:', error)
     finally:
         voice.disconnect()
-        print('Stopping the Colab GPU…', flush=True)
+        tell('Stopping the Colab GPU…')
         try:
             cli('stop', '-s', SESSION)
+            tell('Stopped. The GPU is free.')
         except RuntimeError as error:
-            print(f'Could not confirm that it stopped. Run: colab sessions\n{error}')
+            tell(f'Could not confirm that it stopped. Run: colab sessions\n{error}')
 
 
 if __name__ == '__main__':

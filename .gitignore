@@ -3,6 +3,7 @@
 __pycache__/
 node_modules/
 out/
+studio.log
 
 # Kept only on this computer: test clips, voice experiments and the older Gemini version (see tag gemini-version)
 samples/

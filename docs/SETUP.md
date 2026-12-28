@@ -1,59 +1,129 @@
 # Setup guide
 
-From nothing to your first dubbed video. Plan about 15 minutes, most of it waiting for downloads.
+From nothing to your first dubbed video. No experience with Colab, Hugging Face or the command line is needed.
 
-- [What you need](#what-you-need)
-- [Step 1: Get the files](#step-1-get-the-files)
-- [Step 2: Start the studio](#step-2-start-the-studio)
-- [Step 3: Sign in to Google (first time only)](#step-3-sign-in-to-google-first-time-only)
-- [Step 4: Add the extension to Chrome](#step-4-add-the-extension-to-chrome)
-- [Step 5: Dub a video](#step-5-dub-a-video)
-- [When you are done](#when-you-are-done)
-- [If something goes wrong](#if-something-goes-wrong)
-- [What is installed, and where](#what-is-installed-and-where)
+**Time:** about 20 minutes the first time, mostly waiting. After that, 6 to 8 minutes to start.
+**Cost:** nothing.
 
-## What you need
+1. [What you need](#1-what-you-need)
+2. [What these services are](#2-what-these-services-are)
+3. [Install Python](#3-install-python)
+4. [Check your Colab account](#4-check-your-colab-account)
+5. [Get the files](#5-get-the-files)
+6. [Start the studio and sign in](#6-start-the-studio-and-sign-in)
+7. [Add the extension to Chrome](#7-add-the-extension-to-chrome)
+8. [Dub a video](#8-dub-a-video)
+9. [Stop, and start again another day](#9-stop-and-start-again-another-day)
+10. [The Colab CLI: commands worth knowing](#10-the-colab-cli-commands-worth-knowing)
+11. [Hugging Face: do I need an account?](#11-hugging-face-do-i-need-an-account)
+12. [If something goes wrong](#12-if-something-goes-wrong)
+13. [Privacy, updating and removing](#13-privacy-updating-and-removing)
 
-| | Needed for | Notes |
+---
+
+## 1. What you need
+
+| | Do I set it up? | Why |
 |---|---|---|
-| **Google Chrome 140 or newer** | the extension | Check at `chrome://settings/help` |
-| **Python 3.12 or newer** | the studio program on your PC | [Download](https://www.python.org/downloads/). On Windows, tick **Add python.exe to PATH** in the installer |
-| **A Google account** | the free GPU on Google Colab | An ordinary Gmail account is enough |
-| **A steady internet connection** | sending sound to Colab and back | |
-| Git | optional | Only if you prefer `git clone` to downloading a ZIP |
-| Node.js | optional | Only to run the tests |
-
-**You do not need** a graphics card, a paid Colab plan, an API key, or a Hugging Face account or token.
+| **A Google account** | **Yes**, an ordinary Gmail account is enough | Gives you the free GPU on Google Colab |
+| **Google Chrome 140 or newer** | **Yes**. Check at `chrome://settings/help` | Runs the extension |
+| **Python 3.12 or newer** | **Yes**, see [step 3](#3-install-python) | Runs the studio program on your PC |
+| **Internet connection** | **Yes**, steady while you dub | Sends sound to Colab and brings the dub back |
+| Google Colab CLI (`google-colab-cli`) | No, the starter installs it | Lets the studio borrow a GPU from Colab |
+| Other Python packages (`numpy`, `soundfile`) | No, the starter installs them | Handle the sound |
+| The AI models | No, Colab downloads them each time | Listen, translate and speak |
+| Hugging Face account, token or CLI | **Not needed** ([why](#11-hugging-face-do-i-need-an-account)) | |
+| API keys, paid Colab plan, credit card | **Not needed** | |
+| A graphics card in your PC | **Not needed** | The heavy work happens on Colab |
+| Git | Optional | Another way to download the files |
+| Node.js and ffmpeg | Optional, only for developers | Run the tests and `scripts/` |
 
 > [!NOTE]
-> Google lists its Colab command-line tool for **Linux and macOS only**. This project was built and tested with it on
-> **Windows 11**, where it works. macOS and Linux have not been tested with this project yet.
+> Google lists its Colab CLI for **Linux and macOS only**. This project was built and tested with it on **Windows 11**,
+> where it works. macOS and Linux have not been tested with this project yet.
 
-## Step 1: Get the files
+## 2. What these services are
 
-**With Git**
+| Name | In plain words |
+|---|---|
+| **Google Colab** | A Google service that lends you a computer in the cloud. The free plan can include a graphics card (GPU) |
+| **GPU / T4** | The chip that runs AI models quickly. *T4* is the model Colab lends for free |
+| **Session** | The time you have that computer for. When it ends, everything on it is erased. Yours is called `live-dub` |
+| **Colab CLI** | Google's own tool for using Colab from your PC without opening the Colab website |
+| **Hugging Face** | A website where AI models are published, like an app store for models |
+| **Ollama** | A program that runs language models. The studio installs it on Colab, not on your PC |
+| **The studio** | The part of this project that runs on your PC (`start.bat` / `start.sh`) and connects all of the above |
+
+You never have to open a Colab notebook or write any code.
+
+## 3. Install Python
+
+**Do you have it?** Open a terminal (Windows: press Start, type `cmd`, press Enter) and type:
+
+```sh
+python --version
+```
+
+`Python 3.12` or anything newer is fine; go on to step 4. On macOS and Linux the command is `python3 --version`.
+
+**If not:**
+
+- **Windows:** download it from [python.org/downloads](https://www.python.org/downloads/) and run the installer. If it
+  offers **Add python.exe to PATH**, tick that box. Then open a *new* terminal and check again. If typing `python` opens
+  the Microsoft Store, Python is not installed yet.
+- **macOS:** use the installer from [python.org/downloads](https://www.python.org/downloads/).
+- **Ubuntu / Debian:** `sudo apt install python3 python3-venv`
+
+## 4. Check your Colab account
+
+Worth doing once if you have never used Colab:
+
+1. Open [colab.research.google.com](https://colab.research.google.com) and sign in with your Google account.
+2. If it shows terms or a welcome window, accept or close it.
+3. If you see the Colab start page, you are done. Close the tab.
+
+> [!TIP]
+> Use a **personal** Google account. On a school or work account the administrator may have turned Colab off.
+
+**About the free plan**
+
+- You can use **one GPU at a time**. Close other Colab notebooks that use a GPU.
+- A GPU is **not guaranteed**. At busy times, or after a lot of use, Colab may refuse and you have to try later. Google
+  does not publish the exact limits.
+- A free session lasts **12 hours at most**, often less.
+
+## 5. Get the files
+
+**Without Git:** on the [repository page](https://github.com/gouthamganeshm/live-dub) choose **Code → Download ZIP**.
+Then **unpack it** (Windows: right-click the ZIP → *Extract All*). Do not start it from inside the ZIP. The folder is then
+called `live-dub-main`; this guide calls it `live-dub`.
+
+**With Git:**
 
 ```sh
 git clone https://github.com/gouthamganeshm/live-dub.git
 ```
 
-**Without Git:** on the repository page choose **Code → Download ZIP**, then unpack it.
+Put the folder somewhere it can stay, such as `Documents`. Chrome loads the extension from it every time, so do not
+delete or move it later.
 
-Keep the folder: Chrome loads the extension from it every time.
+## 6. Start the studio and sign in
 
-## Step 2: Start the studio
-
-The *studio* is a small program on your PC that borrows a GPU from Colab and connects the extension to it.
+### Start it
 
 | Windows | macOS / Linux |
 |---|---|
-| Open the `live-dub` folder and double-click **`start.bat`** | In a terminal, inside the folder: `./start.sh` |
+| Open the folder and double-click **`start.bat`** | Open a terminal in the folder and run `sh start.sh` |
 
-The first time, it installs its Python packages into the folder `.venv`. Nothing else on your PC is changed.
+If Windows says *"Windows protected your PC"*, choose **More info → Run anyway**. It shows this for scripts downloaded
+from the internet; you can open `start.bat` in Notepad to see what it does.
 
-## Step 3: Sign in to Google (first time only)
+The first time, it creates a folder `.venv` and installs the Colab CLI and two packages into it. This takes a minute or
+two and changes nothing else on your PC.
 
-The window shows a long link and waits:
+### Sign in to Google (first time only)
+
+The window then shows a long link and waits:
 
 ```text
 To authorize colab-cli, visit this URL in any browser:
@@ -64,79 +134,192 @@ After approving, Google will display an authorization code.
 Enter the authorization code:
 ```
 
-1. Copy the whole link into your browser and choose the Google account whose Colab you want to use.
-2. Approve the request. It comes from Google's own Colab tool and asks for Colab, basic profile, Google Cloud, and
-   those Drive files the tool itself creates.
-3. Google shows a code. Copy it, paste it into the window and press Enter.
+1. **Copy the whole link.** In the Windows terminal, select it with the mouse and right-click to copy. Do not use Ctrl+C
+   here: without a selection it stops the studio.
+2. **Paste it into your browser** and choose the Google account from step 4.
+3. **Approve.** The request comes from Google's own Colab tool. It asks for your basic profile and email, Colab, Google
+   Cloud, and the Drive files the tool itself creates. This project uses only Colab.
+4. Google shows a **code**. Copy it, go back to the window, paste it (right-click or **Ctrl+V**) and press **Enter**.
 
-The sign-in is kept in your system's password store, so this happens once. Never share the code.
+This code is the only "token" in the whole setup. It works once; do not share it. The sign-in is then kept in your
+system's password store, so you are not asked again.
 
-Then wait until the window says:
+### Wait until it is ready
 
 ```text
+00:08:34 asking Colab for a free GPU
+00:09:07 installing
+00:10:56 downloading and loading the models
+00:12:32 loading the script writer
+00:14:46 ready
 The dubbing studio is ready. Use the extension; press Ctrl+C here when you are done.
 ```
 
-This takes **a few minutes each time**, because Colab starts with an empty computer and has to download about 13 GB of
-models. That download goes to Colab, not to your PC.
+This took 6 minutes in our test and can take longer. It happens **every time**, because Colab gives you an empty computer
+and the models have to be downloaded to it again. That download does not use your own internet connection.
 
-## Step 4: Add the extension to Chrome
+**Leave this window open** while you dub.
 
-1. Open `chrome://extensions`.
-2. Turn on **Developer mode** (top right).
-3. Click **Load unpacked** and choose the **`extension`** folder inside `live-dub`.
-4. Click the puzzle icon in Chrome's toolbar and pin **Live Dub**.
+## 7. Add the extension to Chrome
+
+Once only:
+
+1. Type `chrome://extensions` in the address bar and press Enter.
+2. Turn on **Developer mode**, top right.
+3. Click **Load unpacked**, top left.
+4. Choose the folder named **`extension`** inside `live-dub`, not `live-dub` itself.
+5. Click the puzzle icon in the toolbar and then the pin next to **Live Dub**, so its button stays visible.
 
 <img src="media/popup.png" alt="The Live Dub popup: a red button Dub this tab, language, two volume sliders and a subtitle switch" width="270">
 
-## Step 5: Dub a video
+Chrome warns that it can read and change data on all websites. It needs that to find the video on whichever page you are
+on. It only acts on a tab after you press **Dub this tab**.
 
-1. Open a video in English and start playing it.
+## 8. Dub a video
+
+1. Open a video **in English** and start playing it.
 2. Click **Live Dub**, then **Dub this tab**.
-3. A new player tab opens. It begins about a minute later and stays about a minute behind.
-   **Leave the original tab open**, since the player records it.
+3. A player tab opens next to it and says *Preparing the dub…*. After about a minute it starts, in Kannada.
+4. Watch in that **player tab**. Leave the original tab open and playing, because the player records it. If it runs too
+   far ahead, it is paused for a moment and goes on by itself.
+5. To stop, click **Live Dub → Stop dubbing**, or close the player tab.
 
 | Setting | What it does |
 |---|---|
+| Language | Kannada, the only one so far |
 | Dub volume | How loud the Kannada voices are |
 | Original voices under the dub | 0 removes the original voices; raise it to hear them softly underneath. Music and effects always stay |
 | Show subtitles | Shows the Kannada lines in the player |
 
-Films on services with copy protection (Netflix, Prime Video and similar) cannot be recorded by an extension, so they
-do not work.
+**Films on Netflix, Prime Video and similar services** are copy-protected and usually cannot be recorded by an extension.
 
-## When you are done
+## 9. Stop, and start again another day
 
-Press **Ctrl+C** in the studio window. Wait for `Stopping the Colab GPU…` to finish.
+**Stop:** click the studio window, press **Ctrl+C** and wait for `Stopped. The GPU is free.` If Windows asks *Terminate
+batch job (Y/N)?*, press **Y** and Enter.
 
 > [!IMPORTANT]
-> Do not just close the window: the GPU would keep running and use up your free Colab time. If that happened, start the
-> studio again and end it with Ctrl+C.
+> Do not just close the window: the GPU could keep running and use up your free Colab time. If it happened, use the
+> `stop` command in [step 10](#10-the-colab-cli-commands-worth-knowing).
 
-## If something goes wrong
+**Start again:** open `start.bat` (or run `sh start.sh`), wait for "ready", and dub. No sign-in, no new setup in Chrome.
+
+## 10. The Colab CLI: commands worth knowing
+
+You can do everything without these. They help when you want to check whether a GPU is still running. The starter already
+installed the Colab CLI for this project; you do not need to install it separately.
+
+Open a terminal in the `live-dub` folder. On Windows, type `cmd` in the address bar of the folder window and press Enter.
+
+| What you want | Windows | macOS / Linux |
+|---|---|---|
+| Is a GPU still running? | `.venv\Scripts\colab sessions` | `.venv/bin/colab sessions` |
+| More about it | `.venv\Scripts\colab status -s live-dub` | `.venv/bin/colab status -s live-dub` |
+| **Stop it** | `.venv\Scripts\colab stop -s live-dub` | `.venv/bin/colab stop -s live-dub` |
+
+`No active sessions found on server` means nothing is running.
+
+If it says *A new version of Colab CLI is available*, ignore it: this project uses version 0.8.0, the one it was tested
+with.
+
+**To use the CLI in other projects as well**, install it for your whole user account: `pip install google-colab-cli`.
+Documentation: [github.com/googlecolab/google-colab-cli](https://github.com/googlecolab/google-colab-cli).
+
+**To sign out or change the Google account:**
+
+1. Stop the studio.
+2. Remove the saved sign-in. Windows: *Credential Manager → Windows Credentials*, remove the entries with
+   `google-colab-cli`. macOS: search for `google-colab-cli` in *Keychain Access*. Linux: the same in your password manager
+   (*Passwords and Keys*).
+3. Start the studio; it asks you to sign in again.
+
+## 11. Hugging Face: do I need an account?
+
+**No.** No account, token or CLI. All models used here are public, and Colab downloads them without signing in: most from
+Hugging Face, the script writer from Ollama, and the voice separator from its makers.
+
+While loading models by hand you may see *"You are sending unauthenticated requests to the HF Hub. Please set a
+HF_TOKEN"*. It is only a hint about download speed, and you can ignore it.
+
+<details>
+<summary><b>If you want an account anyway, to try other models yourself</b></summary>
+<br>
+
+Some models on Hugging Face are *gated*: you must sign in and accept their terms. None in this project is, and the studio
+does not read a Hugging Face token. For your own experiments:
+
+1. Create a free account at [huggingface.co/join](https://huggingface.co/join) and confirm your email address.
+2. Open the page of the gated model and accept its terms there.
+3. Create a token at [huggingface.co/settings/tokens](https://huggingface.co/settings/tokens) → **Create new token** → type
+   **Read**. Copy it at once; it is a password, so never put it in a file you share or commit.
+4. Install the CLI and sign in with the token:
+
+   ```sh
+   pip install -U huggingface_hub
+   hf auth login
+   hf auth whoami
+   ```
+
+More: [tokens](https://huggingface.co/docs/hub/security-tokens), [the `hf` command](https://huggingface.co/docs/huggingface_hub/guides/cli).
+</details>
+
+## 12. If something goes wrong
+
+The studio writes what it does to **`studio.log`** in the `live-dub` folder. Look at its last lines first.
+
+**Starting**
 
 | What you see | What to do |
 |---|---|
-| *The dubbing studio is not running* | Do step 2 and leave the window open |
-| *The dubbing studio is still starting* | Wait for "ready" in the studio window, then try again |
-| *Python was not found* | Install Python 3.12 or newer with **Add python.exe to PATH** ticked, then open `start.bat` again |
-| Colab refuses a GPU, or mentions a limit or `412` | You already have a Colab session with a GPU, or the free quota is used up. Close other Colab notebooks, or try again some hours later |
-| *The Colab session has ended* | Free sessions end after a while, at most 12 hours. Start the studio again |
-| The player keeps showing *Preparing the dub…* | Long, fast conversations can take longer to dub than to play. It goes on by itself |
+| *Python was not found* | Do [step 3](#3-install-python), then open `start.bat` again |
+| Typing `python` opens the Microsoft Store | Python is not installed yet, see [step 3](#3-install-python) |
+| *The installation failed* | Check your internet connection and start again. If it stays, delete the `.venv` folder and start again |
+| `ensurepip is not available` (Linux) | `sudo apt install python3-venv`, delete `.venv`, start again |
+| *Could not sign in to Google* | Start the studio again and use the new link; each code works once |
+| Google blocks the sign-in | Usually a school or work account. Use a personal one |
+| `412`, or Colab refuses a GPU | A GPU is already in use, or the free quota is used up. Close other Colab notebooks, stop an old session ([step 10](#10-the-colab-cli-commands-worth-knowing)), or try again some hours later |
+| It stays on *downloading and loading* for over 15 minutes | Press Ctrl+C and start again; you get a different Colab computer |
+| *The studio is already running in another window* | Use that window, and close the new one |
+
+**Dubbing**
+
+| What you see | What to do |
+|---|---|
+| *The dubbing studio is not running* | Do [step 6](#6-start-the-studio-and-sign-in) and leave the window open |
+| *The dubbing studio is still starting* | Wait for "ready" in the studio window, then press **Dub this tab** again |
+| *The Colab session has ended* | Free sessions end after some time. Start the studio again |
+| *Waiting for sound* | Play the original video and make sure neither it nor the tab is muted |
 | No sound in the player | Press **Pause** and **Play** once; Chrome sometimes wants a click first |
-| *Waiting for sound* | Check that the original video is playing and not muted |
-| You want to use another Google account | Remove the entry `google-colab-cli` from your system's password store (Windows: Credential Manager → Windows Credentials), then start again |
+| It stops often with *Preparing the dub…* | Fast, non-stop talk can take longer to dub than to play. It goes on by itself |
+| Numbers sound like gibberish, one voice for several people, rushed lines | Known limits, planned for the [next version](ROADMAP.md) |
+| The dub makes no sense | Is the video in English? Other languages do not work well yet |
 
-**Updating:** `git pull` (or download the ZIP again), restart the studio, and press the reload arrow on **Live Dub** in
-`chrome://extensions`.
+**Extension**
 
-**Removing everything:** remove the extension in Chrome, delete the `live-dub` folder, and take away the access of the
-Colab tool at [myaccount.google.com/connections](https://myaccount.google.com/connections).
+| What you see | What to do |
+|---|---|
+| *Manifest file is missing* | You chose `live-dub`. Choose the `extension` folder inside it |
+| The Live Dub button is gone | The folder was moved or deleted. Load it again, [step 7](#7-add-the-extension-to-chrome) |
+| *Load unpacked* is missing | Turn on **Developer mode**. On a work computer it may be blocked |
 
-## What is installed, and where
+## 13. Privacy, updating and removing
 
-**On your PC**, inside `.venv`: `google-colab-cli`, `numpy` and `soundfile`, with the packages they depend on
-([requirements.txt](../voice/requirements.txt)).
+**Where does my sound go?** From the tab to the studio on your PC, and from there to *your own* Colab session. It is not
+sent to anyone else, and Colab erases the computer when the session ends. The studio only answers programs on your own PC,
+never websites.
 
-**On Colab**, by the studio, and gone when the session ends: `omnivoice`, `demucs`, `soundfile`, `faster-whisper`, two
-NVIDIA libraries and Ollama, plus the models listed in the [README](../README.md#models-and-licences).
+**What was installed?**
+
+| Where | What |
+|---|---|
+| `live-dub/.venv` on your PC | `google-colab-cli`, `numpy`, `soundfile` and what they depend on |
+| Your user folder, `.config/colab-cli` | The Colab CLI's own notes about sessions |
+| Your system's password store | The Google sign-in |
+| Colab, erased after each session | `omnivoice`, `demucs`, `soundfile`, `faster-whisper`, two NVIDIA libraries, Ollama and the [models](../README.md#-models-and-licences) |
+
+**Update:** run `git pull`, or download the ZIP again and unpack it over the old folder. Restart the studio and press the
+round reload arrow on **Live Dub** in `chrome://extensions`.
+
+**Remove everything:** remove the extension in Chrome, delete the `live-dub` folder and the folder `.config/colab-cli` in
+your user folder, remove the saved sign-in ([step 10](#10-the-colab-cli-commands-worth-knowing)), and take away the Colab
+tool's access at [myaccount.google.com/connections](https://myaccount.google.com/connections).

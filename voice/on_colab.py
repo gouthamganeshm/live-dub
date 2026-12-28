@@ -5,6 +5,7 @@ import base64, ctypes, glob, io, json, os, re, site, subprocess, sys, threading,
 
 VOICES = '/content/voices'
 WRITER = 'gemma4:12b-it-qat'
+WRITER_OPTIONS = {'num_ctx': 3072, 'num_gpu': 99}  # the same every time, or it loads again
 GENDERS = 'audeering/wav2vec2-large-robust-6-ft-age-gender'
 voice_state = {'status': 'installing'}
 
@@ -34,24 +35,39 @@ EXAMPLE = {'kn': ("""1. (man) Hey, where were you? I've been calling you all mor
 FOREIGN = {'kn': re.compile(r"[^\u0c80-\u0cff\u200c\u200dA-Za-z0-9\s.,!?…'’\"-]")}
 
 
-def _ollama(path, body):
+def _ollama(path, body, timeout=120):
     request = urllib.request.Request(f'http://127.0.0.1:11434/api/{path}', json.dumps(body).encode(), {'Content-Type': 'application/json'})
-    return json.load(urllib.request.urlopen(request, timeout=300))
+    return json.load(urllib.request.urlopen(request, timeout=timeout))
 
 
-def _chat(messages, temperature):
+def _chat(messages, temperature, timeout=120):
     return _ollama('chat', {'model': WRITER, 'messages': messages, 'stream': False, 'think': False, 'keep_alive': -1,
-                            'options': {'temperature': temperature, 'num_ctx': 3072, 'num_gpu': 99, 'num_predict': 900}})['message']['content']
+                            'options': {**WRITER_OPTIONS, 'temperature': temperature, 'num_predict': 900}}, timeout)['message']['content']
+
+
+def _messages(language, scene):
+    example, answer = EXAMPLE[language]
+    return [{'role': 'system', 'content': BRIEF[language]}, {'role': 'user', 'content': example},
+            {'role': 'assistant', 'content': answer}, {'role': 'user', 'content': scene}]
 
 
 def _load_writer():
+    steps = [('start', time.time())]
     sh = lambda command: subprocess.run(command, shell=True, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         sh('which ollama || { which zstd || apt-get -qq install -y zstd; curl -fsSL https://ollama.com/install.sh | sh; }')
         sh('pgrep -x ollama || (OLLAMA_FLASH_ATTENTION=1 OLLAMA_NUM_PARALLEL=1 setsid nohup ollama serve > /content/ollama.log 2>&1 &)')
         time.sleep(3)
+        steps.append(('installed', time.time()))
         sh(f'ollama pull {WRITER}')
-        _chat([{'role': 'user', 'content': 'ok'}], 0)
+        steps.append(('downloaded', time.time()))
+        # On a new machine this first load can take many minutes: the other models are being read at the same time.
+        _ollama('generate', {'model': WRITER, 'keep_alive': -1, 'options': WRITER_OPTIONS}, timeout=1200)
+        steps.append(('loaded', time.time()))
+        # Its first answer is slow too, over a minute on a new machine. Better now than in the user's first scene.
+        _chat(_messages('kn', EXAMPLE['kn'][0]), 0, timeout=1200)
+        steps.append(('warmed up', time.time()))
+        voice_state['writer_steps'] = ', '.join(f'{name} {at - before:.0f} s' for (name, at), (_, before) in zip(steps[1:], steps))
     except Exception:
         voice_state['writer_error'] = traceback.format_exc()[-800:]
 
@@ -160,14 +176,11 @@ def script(phrases, language, earlier=()):
     """Adds the dubbed text to each phrase; leaves out those the writer gave nothing usable for."""
     who = {'male': 'man', 'female': 'woman'}
     before = 'Said just before, for context only, do not answer these:\n' + '\n'.join(earlier) + '\n\nThe lines:\n' if earlier else ''
-    example, answer = EXAMPLE[language]
     texts, wanted = {}, list(range(len(phrases)))
     for temperature in (0.2, 0.6):  # now and then a letter of another script slips in: ask once more for that line
         scene = '\n'.join(f"{i + 1}. ({who[phrases[i]['gender']]}) {phrases[i]['original']}" for i in wanted)
-        messages = [{'role': 'system', 'content': BRIEF[language]}, {'role': 'user', 'content': example},
-                    {'role': 'assistant', 'content': answer}, {'role': 'user', 'content': before + scene}]
         faulty = set(wanted)
-        for number, text in re.findall(r'^\s*(\d+)[.)]\s*(?:\([^)]*\)\s*)?(.+)$', _chat(messages, temperature), re.M):
+        for number, text in re.findall(r'^\s*(\d+)[.)]\s*(?:\([^)]*\)\s*)?(.+)$', _chat(_messages(language, before + scene), temperature), re.M):
             i, text = int(number) - 1, text.strip()
             clean = re.sub(r'\s+', ' ', FOREIGN[language].sub('', text)).strip()
             if i in faulty and re.search(r'\w', clean):
