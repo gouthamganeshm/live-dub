@@ -173,5 +173,6 @@ Plain JavaScript, no build step. To add an everyday line, add a row to `engine/p
 > [!WARNING]
 > **This project is vibe coded.** The code was written with AI. It comes without any warranty, so use it at your own risk.
 
-The code is free to use, change and share under the [MIT License](../LICENSE). The models keep their own licences. Dub only
-videos you are allowed to watch, and for yourself.
+The code is free to use, change and share under the [MIT License](LICENSE). The models keep their own licences. The 14
+voices were made with OmniVoice, whose licence does **not allow commercial use**, so the extension as it comes is for
+personal use. Dub only videos you are allowed to watch, and for yourself.
