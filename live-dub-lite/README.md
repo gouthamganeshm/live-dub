@@ -3,10 +3,6 @@
 **A Chrome extension that dubs English videos into everyday spoken Kannada, on your own computer.**
 No account, no key, no Colab, no Python, no server. Load the extension, press one button.
 
-<img src="docs/player.jpg" alt="The Live Dub Lite player: the film with a Kannada subtitle, and the buttons Pause, Back 10 s and Full screen" width="760">
-
-*Scene: Tears of Steel, (CC) Blender Foundation, [mango.blender.org](https://mango.blender.org), CC BY 3.0. Subtitle by Live Dub Lite.*
-
 ## See it work
 
 https://github.com/user-attachments/assets/0fcd6dee-bca4-48f0-b164-d1c12f9ed9b7

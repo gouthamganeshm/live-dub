@@ -16,6 +16,3 @@ Live Dub Lite stands on these open models and libraries. Thank you to everyone w
 | ↳ made with [IndicXlit](https://github.com/AI4Bharat/IndicXlit) | AI4Bharat | [MIT](licences/IndicXlit.txt) | |
 | ↳ and the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict) | Carnegie Mellon University | [BSD style](licences/CMU-Pronouncing-Dictionary.txt) | |
 | [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) 1.31.1 (`vendor/onnxruntime/`) | Microsoft | [MIT](vendor/onnxruntime/LICENSE) | |
-
-The scene in the pictures is from *Tears of Steel*, (CC) Blender Foundation, [mango.blender.org](https://mango.blender.org),
-[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
