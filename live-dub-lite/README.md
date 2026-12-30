@@ -29,7 +29,7 @@ A graphics card is not needed. All the work is done by the computer's processor.
 ## Set it up (once)
 
 **1. Get the folder.** [Download live-dub-lite.zip](https://github.com/gouthamganeshm/live-dub/releases/latest/download/live-dub-lite.zip)
-(about 100 MB) and unpack it: right-click the file, then **Extract All**. Keep the unpacked folder where it is, because Chrome
+(about 90 MB) and unpack it: right-click the file, then **Extract All**. Keep the unpacked folder where it is, because Chrome
 reads the extension from there every time.
 
 **2. Add it to Chrome**
