@@ -1,0 +1,177 @@
+# Live Dub Lite
+
+**A Chrome extension that dubs English videos into everyday spoken Kannada, on your own computer.**
+No account, no key, no Colab, no Python, no server. Load the extension, press one button.
+
+<img src="docs/player.jpg" alt="The Live Dub Lite player: the film with a Kannada subtitle, and the buttons Pause, Back 10 s and Full screen" width="760">
+
+*Scene: Tears of Steel, (CC) Blender Foundation, [mango.blender.org](https://mango.blender.org), CC BY 3.0. Subtitle by Live Dub Lite.*
+
+## See it work
+
+[![Watch the 65-second demo of Live Dub Lite](https://raw.githubusercontent.com/gouthamganeshm/live-dub/main/docs/media/lite-demo.jpg)](https://github.com/gouthamganeshm/live-dub/blob/main/docs/media/lite-demo.mp4)
+
+*65 seconds: set-up, one click, and the dub of a public speech. The Kannada voice and its timing are the extension's real
+output. The wait of 41 seconds is shortened. Video: remarks of December 10, 2026, The White House, public domain, via
+[Wikimedia Commons](https://commons.wikimedia.org/wiki/File:President_Trump_Delivers_Remarks,_Dec._10,_2026.webm). The voice is
+invented, not the speaker's own, and the AI translation may contain mistakes.*
+
+## What you need
+
+| | |
+|---|---|
+| 🌐 **Google Chrome 140 or newer** | Look it up under `chrome://settings/help` |
+| 💻 **A fairly recent computer** | 4 or more processor cores. The dub needs about 3 GB of free memory, so close tabs you do not need |
+| 📶 **Internet, once** | The first dub downloads 427 MB of models. They stay in Chrome; after that the dubbing itself needs no internet |
+
+A graphics card is not needed. All the work is done by the computer's processor.
+
+## Set it up (once)
+
+**1. Get the folder.** [Download live-dub-lite.zip](https://github.com/gouthamganeshm/live-dub/releases/latest/download/live-dub-lite.zip)
+(about 100 MB) and unpack it: right-click the file, then **Extract All**. Keep the unpacked folder where it is, because Chrome
+reads the extension from there every time.
+
+**2. Add it to Chrome**
+
+1. Type `chrome://extensions` into the address bar and press Enter.
+2. Turn on **Developer mode** (**1** in the picture).
+3. Press **Load unpacked** (**2**) and choose the folder `live-dub-lite`.
+4. The card **Live Dub Lite** appears (**3**).
+
+<img src="docs/add-extension.png" alt="Chrome's extensions page: Developer mode is marked 1, Load unpacked 2, and the Live Dub Lite card 3" width="760">
+
+**3. Put it next to the address bar:** press the puzzle piece at the top right of Chrome, then the pin beside **Live Dub Lite**.
+
+## Dub a video
+
+1. Open a page with an **English** video and play it.
+2. Press **Live Dub Lite**, then **Dub this tab**.
+3. The player opens in a new tab. The first time it shows how much is downloaded. Then it needs about half a minute to
+   get ahead, and the Kannada dub begins.
+
+<img src="docs/popup.png" alt="The small window of the extension: the button Dub this tab, two volume sliders and the subtitle switch" width="240">
+
+| Button or slider | What it does |
+|---|---|
+| **Pause**, **Back 10 s**, **Full screen** | As in any player |
+| **Go to original tab** | Shows the tab the video comes from. Leave that tab open: it is where the film is playing |
+| **Dub volume** | How loud the Kannada voices are |
+| **Original voices under the dub** | Normally off. Turn it up to hear the English actors softly too. Music and effects always stay |
+| **Show subtitles** | The Kannada lines as text |
+
+To stop, close the player tab.
+
+## How it works
+
+Everything in the grey box runs inside your browser.
+
+```mermaid
+flowchart LR
+    tab["🎞️ Video tab<br>plays the original"] --> cut["✂️ Cut into scenes<br>6 to 16 s, at pauses"]
+    subgraph pc["Your computer"]
+        cut --> part["🎚️ Take the voices out<br>Spleeter"]
+        cut --> listen["👂 Listen and cast<br>TinyASR, WeSpeaker"]
+        listen --> write["✍️ Write Kannada<br>IndicTrans2, phrasebook"]
+        write --> speak["🎭 Speak it<br>Pocket TTS voice cloner"]
+    end
+    part -->|music and effects| player["📺 Player tab<br>32 to 50 s behind"]
+    speak -->|Kannada voices| player
+    tab -->|picture| player
+```
+
+| Step | What happens |
+|---|---|
+| ✂️ **Scenes** | The tab's sound is cut at pauses, so no sentence is torn apart |
+| 🎚️ **Voices out** | Spleeter splits the sound in two: the actors, and everything else. Music and effects keep their full level |
+| 👂 **Listen** | TinyASR writes down each English word and when it was said |
+| 🕵️ **Cast** | Each voice gets a fingerprint. The same person keeps the same Kannada voice for the whole film; there are 14 voices: seven men, six women and a child |
+| ✍️ **Write** | More than 500 everyday English lines come straight from a hand-written phrasebook. IndicTrans2 translates the rest, and then rules turn written Kannada into spoken: *ಮಾಡುತ್ತಿದ್ದೇನೆ* becomes *ಮಾಡ್ತಿದ್ದೀನಿ*. Numbers become words. It chooses ನೀನು or ನೀವು by how people address each other |
+| 🎭 **Speak** | Pocket TTS is a voice cloner: it hears a few seconds of a voice and goes on speaking in the same voice **and the same mood**. Almost every voice has a calm and an upset sample, and how the actor sounds decides which one is used. Each line is said three ways, and the one closest to the actor stays. It gets the actor's loudness, and the sound of the room or the telephone they are in |
+| 📺 **Player** | Every line starts with its actor. A line that is too long first loses words nobody misses, then is said a little faster, and never over someone else |
+
+**One line's journey**
+
+| | |
+|---|---|
+| 👂 heard | *I need you to listen very carefully.* |
+| ✍️ translated, as in a book | ನೀವು ಬಹಳ ಎಚ್ಚರಿಕೆಯಿಂದ ಕೇಳಬೇಕು. |
+| 🗣️ as people say it | **ನೀನು ತುಂಬಾ ಗಮನ ಇಟ್ಟು ಕೇಳ್ಬೇಕು.** |
+
+## How fast it is
+
+Measured on a laptop with an Intel Core 5 210H and 16 GB of memory:
+
+| | |
+|---|---|
+| The dub begins after | about 35 s, up to 50 s when people talk without a break |
+| The player stays behind the original by | 32 to 50 s |
+| Waiting in between, in tests of one to two minutes | none |
+| Memory while dubbing | about 2.7 GB for the whole browser |
+
+A slower computer waits longer before it begins, so that it does not have to stop later.
+
+## Known limits
+
+- **English originals only**, and Kannada only.
+- **The acting is good, not human.** The voices can be calm or upset. They cannot whisper, cry or laugh yet.
+- **Some lines miss the meaning,** mostly jokes, slang and sentences that were hard to hear.
+- **Very short lines** ("Oh", "What?") sometimes get another character's voice.
+- **Children:** there is one child's voice. A second child gets the same one, a little higher.
+- **Fast arguments:** the Kannada can fall a few seconds behind the lips and catches up at the next pause.
+- **Copy-protected films** (Netflix, Prime Video and similar) usually cannot be recorded.
+
+## If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| **The models could not be downloaded** | Check the internet connection and press **Dub this tab** again. Finished files are kept |
+| **Waiting for sound** | Go to the original tab and play the video. Its own sound must not be muted |
+| **The dubbing engine stopped** | Mostly too little memory. Close other tabs and programs, then start again |
+| **Live Dub Lite needs Chrome 140 or newer** | Update Chrome under `chrome://settings/help` |
+| **The card disappeared from `chrome://extensions`** | The folder was moved or deleted. Load it again from its new place. Chrome then sees it as new, so the models are downloaded once more |
+
+To remove everything, press **Remove** on the card. That also deletes the downloaded models.
+
+## Privacy
+
+The sound of the video never leaves your computer. The only connections the extension makes itself are the model downloads
+from huggingface.co and github.com on the first start.
+
+## Models and licences
+
+| Job | Model | Size | Licence |
+|---|---|---|---|
+| Hear the words | [TinyASR](https://github.com/dkaraush/tinyasr), with [Silero VAD](https://github.com/snakers4/silero-vad) | 35 MB | Apache 2.0, MIT |
+| Take the voices out | [Spleeter](https://github.com/deezer/spleeter) 2 stems, [ONNX by csukuangfj](https://huggingface.co/csukuangfj/sherpa-onnx-spleeter-2stems) | 79 MB | MIT |
+| Tell people apart | [WeSpeaker ResNet34-LM](https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM) | 27 MB | CC BY 4.0 |
+| Write the Kannada | [IndicTrans2](https://github.com/AI4Bharat/IndicTrans2) 200M by AI4Bharat, [ONNX by hari31416](https://huggingface.co/hari31416/indictrans2-en-indic-dist-200M-ONNX-int8) | 297 MB | MIT |
+| Speak it | [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) by Kyutai, [taught Kannada](https://huggingface.co/Thanushttk/pocket-tts-multilingual) by Thanush Thankachan | 101 MB | CC BY 4.0 |
+| Run the models | [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) | 18 MB | MIT |
+
+**Whose voices are these?** Nobody's. All 14 were invented by a computer. The actors in the film are never copied: a real
+person's voice needs that person's consent.
+
+Full credits and what was changed: [CREDITS.md](CREDITS.md). The licence texts are in [licences](licences).
+
+## For developers
+
+```text
+background.js, popup/, content/   the button, and finding the video in the page
+player/                           records the tab, cuts scenes, plays picture, music and dub together
+studio.js                         starts the engine, one worker for writing and one for speaking
+engine/                           the models, the phrasebook and the rules for spoken Kannada
+models/, vendor/                  model files and the two libraries that run them
+tests/                            npm test, in the folder above (tested with Node.js 26; needs ffmpeg)
+```
+
+Plain JavaScript, no build step. To add an everyday line, add a row to `engine/phrasebook.js`:
+`english / another way = what a friend says | what you say to a stranger`.
+
+## Good to know
+
+> [!WARNING]
+> **This project is vibe coded.** The code was written with AI. It comes without any warranty, so use it at your own risk.
+
+The code is free to use, change and share under the [MIT License](../LICENSE). The models keep their own licences. Dub only
+videos you are allowed to watch, and for yourself.

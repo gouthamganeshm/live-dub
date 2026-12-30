@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Live Dub Lite",
+  "version": "0.1.0",
+  "description": "Dubs English videos into everyday Kannada, on your own computer. No account, no server, nothing else to install.",
+  "minimum_chrome_version": "140",
+  "permissions": ["tabCapture", "storage", "unlimitedStorage", "scripting", "webNavigation"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": { "default_popup": "popup/popup.html", "default_title": "Live Dub Lite", "default_icon": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" } },
+  "content_security_policy": { "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" },
+  "cross_origin_embedder_policy": { "value": "require-corp" },
+  "cross_origin_opener_policy": { "value": "same-origin" }
+}

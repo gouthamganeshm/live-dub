@@ -16,12 +16,27 @@
 </p>
 
 <p align="center">
+  <a href="live-dub-lite/README.md"><b>Plug-and-play version</b></a> ·
   <a href="#-before-you-start">What you need</a> ·
   <a href="#-get-started">Get started</a> ·
   <a href="docs/SETUP.md">Setup guide</a> ·
   <a href="#-how-it-works">How it works</a> ·
   <a href="docs/ROADMAP.md">Next version</a>
 </p>
+
+---
+
+## 🧭 Two versions, pick one
+
+| | 🔌 **[Live Dub Lite](live-dub-lite/README.md)**, plug and play | 🎭 **Live Dub**, with a studio on Colab |
+|---|---|---|
+| **Set-up** | Add one folder to Chrome | Python, a Google account and Google's Colab program |
+| **Where the AI runs** | In your browser, on your own processor | On a free graphics card at Google Colab |
+| **Internet** | For one download of 427 MB | All the time |
+| **Voices** | 14 voices, calm and loud | 14 voices, more expressive |
+| **Best for** | Trying it now, and everyday use | The best sound, when a free graphics card is to be had |
+
+**New here? Start with [Live Dub Lite](live-dub-lite/README.md).** The rest of this page is about the Colab version.
 
 ---
 

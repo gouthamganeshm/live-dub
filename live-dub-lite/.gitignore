@@ -1,0 +1,7 @@
+# Downloaded by the extension itself on its first start (engine/models.js), too big for GitHub.
+models/cast/
+models/listen/
+models/part/
+models/write/*
+!models/write/cross_attention.onnx
+!models/write/english.json
