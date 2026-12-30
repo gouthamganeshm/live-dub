@@ -1,13 +1,13 @@
 # Next version
 
-Seen while using version 0.3.0, and planned for the next one. Nothing here is fixed yet.
+What is still weak, and what we plan to do about it. Numbers, rushed lines and one voice for everybody, the main complaints
+about version 0.3, have been worked on: [how it works now](HOW-IT-WORKS.md).
 
 | | What happens now | Likely cause | Plan |
 |---|---|---|---|
-| **Numbers** | Spoken numbers come out as gibberish | Digits such as `4, 3, 2` go to the voice model as they are | Write every number out in Kannada words before it is spoken |
-| **Crowds** | Different people speak with the same voice | There is one voice for women and one for men | Tell the speakers of a scene apart and give each a voice of their own, from a larger set |
-| **Rushed lines** | Some dialogue is spoken too fast | A line too long for its time is sped up, to as much as 1.4 times | Have the writer shorten such a line first; speed up only a little |
 | **Other source languages** | English videos work well, other languages do not | To be looked into: the language is guessed again for each scene, and the script writer's example is in English | Settle the language once per video, and test with several languages |
+| **Dense dialogue** | The player pauses to wait for the studio | Writing with Gemma 4 12B takes most of the time | Try the smaller Gemma 4 E4B, about three times faster, and compare the lines |
+| **Very short lines** | A word or two may get another character's voice | There is too little sound to recognise a voice | Let the script writer's understanding of the conversation help |
+| **Meaning** | Some lines miss the exact meaning | Everyday Kannada is hard for a model this small | Better example scenes in the prompt |
 
-Also known: some lines miss the exact meaning, a line is sometimes given the voice of the wrong gender, and sung lyrics
-may be dubbed.
+Also known: sung lyrics may be dubbed.

@@ -1,11 +1,12 @@
 """Connects the Live Dub extension to the dubbing studio (open models) running in your own Colab session.
 
     start.bat (Windows) or ./start.sh        start (a few minutes), then leave it open; Ctrl+C stops the GPU
+    start.bat claude, ./start.sh claude      the same, but Claude writes the script, with your own Claude Code sign-in
 
 Nothing is opened to the internet: the extension talks to this program on 127.0.0.1, and this program
 runs code in the Colab session through the official Colab CLI.
 """
-import base64, hashlib, io, json, os, re, shutil, subprocess, sys, sysconfig, threading, time, urllib.request
+import base64, hashlib, io, json, os, re, shutil, subprocess, sys, sysconfig, tempfile, threading, time, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -15,11 +16,17 @@ import typer
 from colab_cli.common import state
 from colab_cli.runtime import ColabRuntime
 
+from script import BRIEF, EXAMPLES, script
+
 PORT = 8765
 ENDED = 'the Colab session has ended: start the studio again'
 SESSION = 'live-dub'
 HERE = Path(__file__).parent
 LOG = HERE.parent / 'studio.log'
+CLAUDE_WRITES = 'claude' in sys.argv[1:]
+CLAUDE = shutil.which('claude')
+CLAUDE_MODEL = 'claude-opus-5-6'
+DESK = Path(tempfile.gettempdir()) / 'live-dub-writer'  # an empty folder for Claude, away from any project
 # pip puts the program next to Python, or in the user's own folder, which is often not on the PATH.
 PLACES = [Path(sys.executable).parent, sysconfig.get_path('scripts'), sysconfig.get_path('scripts', sysconfig.get_preferred_scheme('user'))]
 COLAB = shutil.which('colab', path=os.pathsep.join(map(str, PLACES))) or shutil.which('colab')
@@ -39,6 +46,31 @@ def cli(*args):
                           env={**os.environ, 'PYTHONUTF8': '1'})
     if done.returncode:
         raise RuntimeError((done.stdout + done.stderr).strip()[-600:])
+
+
+def check_claude():
+    if not CLAUDE:
+        raise RuntimeError('Claude Code was not found. Install it from https://claude.com/claude-code, or start without "claude".')
+    if subprocess.run([CLAUDE, 'auth', 'status'], capture_output=True, stdin=subprocess.DEVNULL).returncode:
+        raise RuntimeError('Claude Code is not signed in. Run: claude auth login')
+    DESK.mkdir(exist_ok=True)
+    for language, brief in BRIEF.items():
+        shown = [f'Example scene:\n{scene}\n\nExample answer:\n{answer}' for scene, answer in EXAMPLES[language]]
+        (DESK / f'{language}.txt').write_text('\n\n'.join([brief, *shown]), encoding='utf-8')
+
+
+def claude(language, scene, _temperature):
+    """The lines of a scene, written by Claude Code on this PC. It gets no tools, only the text of the scene."""
+    done = subprocess.run([CLAUDE, '-p', '--model', CLAUDE_MODEL, '--effort', 'low', '--system-prompt-file', str(DESK / f'{language}.txt'),
+                           '--tools', '', '--strict-mcp-config', '--setting-sources', '', '--no-session-persistence', '--output-format', 'json'],
+                          input=scene, capture_output=True, encoding='utf-8', errors='replace', cwd=DESK, timeout=90)
+    try:
+        answer = json.loads(done.stdout)
+    except ValueError:
+        answer = {'is_error': True, 'result': (done.stdout + done.stderr).strip()}
+    if done.returncode or answer.get('is_error'):
+        raise RuntimeError(f"Claude could not write the lines: {str(answer.get('result'))[-200:]}")
+    return answer['result']
 
 
 class Voice:
@@ -85,15 +117,15 @@ class Voice:
         if not state.get_session(SESSION, ignore_missing_session=True):
             self.say('asking Colab for a free GPU')
             cli('new', '--gpu', 'T4', '-s', SESSION)
-        code = (HERE / 'on_colab.py').read_text(encoding='utf-8')
-        version = hashlib.sha256(code.encode() + (HERE / 'voices/texts.json').read_bytes()).hexdigest()
+        code = '\n'.join([(HERE / 'script.py').read_text(encoding='utf-8'), f'GEMMA_WRITES = {not CLAUDE_WRITES}', (HERE / 'on_colab.py').read_text(encoding='utf-8')])
+        version = hashlib.sha256(code.encode() + (HERE / 'voices/cast.json').read_bytes()).hexdigest()
         running = self.run("print(globals().get('voice_version') if globals().get('voice_state', {}).get('status') != 'failed' else '')")
         if version not in running:
             self.disconnect()
             cli('restart-kernel', '-s', SESSION)  # frees the GPU from an older version
-            self.run("import os; os.makedirs('/content/voices', exist_ok=True)")
-            for file in (HERE / 'voices').iterdir():
-                cli('upload', '-s', SESSION, str(file), f'/content/voices/{file.name}')
+            with tempfile.TemporaryDirectory() as folder:
+                cli('upload', '-s', SESSION, shutil.make_archive(f'{folder}/voices', 'zip', HERE / 'voices'), '/content/voices.zip')
+            self.run("import shutil; shutil.unpack_archive('/content/voices.zip', '/content/voices')")
             self.run(f'{code}\nvoice_version = {version!r}')
         while True:
             got = json.loads(self.run("import json; print(json.dumps({k: v for k, v in voice_state.items() if k in ('status', 'error', 'writer_steps')}))"))
@@ -101,7 +133,7 @@ class Voice:
                 raise RuntimeError(got['error'])
             self.say(got['status'])
             if got['status'] == 'ready':
-                tell('         script writer:', got.get('writer_steps', ''))
+                tell('         script writer:', f'Claude ({CLAUDE_MODEL})' if CLAUDE_WRITES else got.get('writer_steps', ''))
                 return
             time.sleep(5)
 
@@ -116,7 +148,7 @@ class Voice:
             raise RuntimeError('nothing came back from Colab')
         return json.loads(found[1])
 
-    def prepare(self, sound, language, earlier):
+    def prepare(self, sound, language, earlier, film):
         """48 kHz stereo PCM16 as base64 -> the same without voices, and the script. It travels as Opus, a tenth of the size."""
         if language != 'kn':
             raise RuntimeError('only Kannada is available so far')
@@ -125,26 +157,32 @@ class Voice:
         file = io.BytesIO()
         sf.write(file, samples, 48000, format='OGG', subtype='OPUS', compression_level=0.7)
         earlier = [str(line)[:300] for line in earlier[:6]]
-        got = self.ask(f'prepare({base64.b64encode(file.getvalue()).decode()!r}, {language!r}, {earlier!r})')
+        got = self.ask(f'prepare({base64.b64encode(file.getvalue()).decode()!r}, {language!r}, {earlier!r}, {film!r})')
         rest, _ = sf.read(io.BytesIO(base64.b64decode(got['sound'])), dtype='int16')
         same_length = np.zeros_like(samples)
         length = min(len(samples), len(rest))
         same_length[:length] = rest[:length]
         split, heard, written = got['took']
+        if CLAUDE_WRITES and got['lines']:
+            asked = time.time()
+            got['lines'] = script(got['lines'], language, earlier, claude)
+            written = round(time.time() - asked, 1)
         tell(time.strftime('%H:%M:%S'), f"{len(samples) / 48000:.1f} s scene, {len(got['lines'])} lines in {time.time() - began:.1f} s "
               f'(voices out {split}, listening {heard}, writing {written})')
         return {'sound': base64.b64encode(same_length.tobytes()).decode(), 'lines': got['lines']}
 
     def speak(self, lines):
-        clean = [{'text': str(line['text'])[:600], 'voice': str(line['voice']), 'language': str(line['language']),
-                  'seconds': float(line['seconds']) if line.get('seconds') else None} for line in lines[:40]]
+        clean = [{'text': str(line['text'])[:600], 'voice': str(line['voice']), 'tone': int(line['tone']), 'language': str(line['language']),
+                  'level': float(line['level']), 'seconds': float(line['seconds'])} for line in lines[:40]]
         began = time.time()
         clips, seconds = [], 0
-        for item in self.ask(f'speak(__import__("json").loads({json.dumps(json.dumps(clean))}))'):
+        got = self.ask(f'speak(__import__("json").loads({json.dumps(json.dumps(clean))}))')
+        for item in got['clips']:
             samples, _ = sf.read(io.BytesIO(base64.b64decode(item)), dtype='int16')
             seconds += len(samples) / 24000
             clips.append(base64.b64encode(samples.tobytes()).decode())
-        tell(time.strftime('%H:%M:%S'), f'{seconds:.1f} s of speech in {time.time() - began:.1f} s')
+        tell(time.strftime('%H:%M:%S'), f"{seconds:.1f} s of speech in {time.time() - began:.1f} s, {len(clean)} lines, {got['again']} said again "
+             f"(speaking {got['took'][0]}, checking {got['took'][1]})")
         return clips
 
 
@@ -185,7 +223,7 @@ class Handler(BaseHTTPRequestHandler):
             if voice.status != 'ready':
                 return self.reply(503, {'error': f'The dubbing studio is not ready: {voice.status}'})
             if self.path == '/prepare':
-                self.reply(200, voice.prepare(body['sound'], str(body['language']), body.get('earlier', [])))
+                self.reply(200, voice.prepare(body['sound'], str(body['language']), body.get('earlier', []), str(body.get('film', ''))[:40]))
             elif self.path == '/speak':
                 self.reply(200, {'clips': voice.speak(body['lines'])})
             else:
@@ -205,6 +243,11 @@ def main():
     except OSError:
         pass  # nothing answers: this is the only one
     LOG.write_text('', encoding='utf-8')
+    if CLAUDE_WRITES:
+        try:
+            check_claude()
+        except RuntimeError as error:
+            return tell(error)
     try:
         state.client.list_assignments()  # the first time, this asks the user to sign in to Google
     except KeyboardInterrupt:

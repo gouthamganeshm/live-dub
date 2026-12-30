@@ -251,7 +251,9 @@ them without signing in:
 |---|---|---|
 | OmniVoice (`k2-fsa/OmniVoice`) | Hugging Face | Not needed |
 | Whisper (`deepdml/faster-whisper-large-v3-turbo-ct2`) | Hugging Face | Not needed |
-| Man or woman (`audeering/wav2vec2-large-robust-6-ft-age-gender`) | Hugging Face | Not needed |
+| Who speaks (`speechbrain/spkrec-ecapa-voxceleb`) | Hugging Face | Not needed |
+| Man, woman or child (`audeering/wav2vec2-large-robust-6-ft-age-gender`) | Hugging Face | Not needed |
+| How excited (`audeering/wav2vec2-large-robust-12-ft-emotion-msp-dim`) | Hugging Face | Not needed |
 | Demucs (`adefossez/HTDemucs`) | Hugging Face | Not needed |
 | Gemma 4 (`gemma4:12b-it-qat`) | Ollama | Hugging Face is not used |
 
@@ -312,7 +314,7 @@ The studio writes what it does to **`studio.log`** in the `live-dub` folder. Loo
 | *Waiting for sound* | Play the original video and make sure neither it nor the tab is muted |
 | No sound in the player | Press **Pause** and **Play** once; Chrome sometimes wants a click first |
 | It stops often with *Preparing the dub…* | Fast, non-stop talk can take longer to dub than to play. It goes on by itself |
-| Numbers sound like gibberish, one voice for several people, rushed lines | Known limits, planned for the [next version](ROADMAP.md) |
+| Somebody's voice changes for a word or two | Very short lines are hard to tell apart; a known limit |
 | The dub makes no sense | Is the video in English? Other languages do not work well yet |
 
 **Extension**

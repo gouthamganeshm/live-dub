@@ -17,5 +17,5 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-.venv\Scripts\python voice\bridge.py
+.venv\Scripts\python voice\bridge.py %*
 pause

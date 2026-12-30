@@ -33,6 +33,7 @@ else await run(job).catch((error) => fail(error.message));
 async function run({ streamId, tabId, settings: chosen }) {
   let settings = { ...DEFAULTS, ...chosen };
   const { languageCode } = settings;
+  const film = crypto.randomUUID();
   await studio.checkReady();
 
   const source = { chromeMediaSource: 'tab', chromeMediaSourceId: streamId };
@@ -67,7 +68,7 @@ async function run({ streamId, tabId, settings: chosen }) {
   const director = new Director(
     {
       write: async ({ start, end }, earlier) => {
-        const { background, lines } = await studio.prepareScene({ stereo: sound.between(start, end), languageCode, earlier });
+        const { background, lines } = await studio.prepareScene({ stereo: sound.between(start, end), languageCode, earlier, film });
         sound.addBackground(start, background);
         return lines;
       },

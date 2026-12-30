@@ -126,13 +126,13 @@ Press **Ctrl+C** in the studio window, so that your free GPU time is not used up
 
 ## 🧠 How it works
 
-Five open AI models work like a small film crew on your free GPU:
+Open AI models work like a small film crew on your free GPU:
 
 | | Role | Model | What it does |
 |---|---|---|---|
 | 🎚️ | **Sound engineer** | Demucs | Takes the voices out, keeps music and effects |
 | 👂 | **Listener** | Whisper | Writes down every word, and when it was said |
-| 🕵️ | **Casting** | wav2vec2 | Hears whether a man or a woman speaks |
+| 🕵️ | **Casting** | ECAPA, wav2vec2 | Hears who speaks, man, woman or child, calm or excited |
 | ✍️ | **Script writer** | Gemma 4 | Writes the line the way people say it in Kannada |
 | 🎭 | **Voice actor** | OmniVoice | Speaks it, in the time there is |
 
@@ -142,7 +142,7 @@ flowchart LR
     player -->|a scene| studio["🎛️ Studio<br>on your PC"]
     studio -->|Colab CLI| demucs
     subgraph gpu["⚡ Your Colab GPU"]
-        demucs["🎚️ Demucs"] --> whisper["👂 Whisper"] --> wav["🕵️ wav2vec2"] --> gemma["✍️ Gemma 4"] --> omni["🎭 OmniVoice"]
+        demucs["🎚️ Demucs"] --> whisper["👂 Whisper"] --> wav["🕵️ ECAPA, wav2vec2"] --> gemma["✍️ Gemma 4"] --> omni["🎭 OmniVoice"]
     end
     omni -->|Kannada voices,<br>music and effects| player
 ```
@@ -152,9 +152,9 @@ flowchart LR
 | | |
 |---|---|
 | 👂 heard at 13.1 s | *I'm not freaked out by it.* |
-| 🕵️ cast | a woman |
-| ✍️ written | **ನನಗೆ ಭಯ ಆಗ್ತಿಲ್ಲ.** |
-| 🎭 spoken | in the female voice, starting at 13.1 s, over the film's own music |
+| 🕵️ cast | one of 14 voices, kept for that character |
+| ✍️ written | **ನಂಗೆ ಭಯ ಆಗ್ತಿಲ್ಲ.** |
+| 🎭 spoken | in that voice, starting at 13.1 s, over the film's own music |
 
 The models never talk to each other directly: a small program on the GPU hands each one's result to the next. The sound goes
 from your PC to your own Colab session and nowhere else.
@@ -164,12 +164,12 @@ from your PC to your own Colab session and nowhere else.
 ## 🚧 Known limits
 
 - **Best with English videos.** Other source languages do not work well yet.
-- **Numbers** can come out as gibberish.
-- **Crowds** share voices: there is one for women and one for men.
-- **Fast talk** can sound rushed, or make the player pause to catch up.
+- **Fast talk** can make the player pause to catch up.
+- **Very short lines** sometimes get the voice of another character.
+- **Some lines** miss the exact meaning.
 - **Copy-protected films** (Netflix, Prime Video and similar) usually cannot be recorded.
 
-The first four are the plan for the [next version](docs/ROADMAP.md).
+What comes next: the [roadmap](docs/ROADMAP.md).
 
 ## 📦 Models and licences
 
@@ -177,15 +177,17 @@ The first four are the plan for the [next version](docs/ROADMAP.md).
 |---|---|---|
 | Separate voices from music | [Demucs](https://github.com/adefossez/demucs) `htdemucs` | MIT |
 | Hear the words | [Whisper large-v3-turbo](https://huggingface.co/deepdml/faster-whisper-large-v3-turbo-ct2) | MIT |
-| Man or woman | [wav2vec2 age-gender](https://huggingface.co/audeering/wav2vec2-large-robust-6-ft-age-gender) | CC BY-NC-SA 4.0 |
+| Tell voices apart | [ECAPA-TDNN](https://huggingface.co/speechbrain/spkrec-ecapa-voxceleb) | Apache 2.0 |
+| Man, woman or child | [wav2vec2 age-gender](https://huggingface.co/audeering/wav2vec2-large-robust-6-ft-age-gender) | CC BY-NC-SA 4.0 |
+| Calm or excited | [wav2vec2 emotion](https://huggingface.co/audeering/wav2vec2-large-robust-12-ft-emotion-msp-dim) | CC BY-NC-SA 4.0 |
 | Write the Kannada | [Gemma 4 12B](https://huggingface.co/google/gemma-4-12B-it) | Apache 2.0 |
 | Speak it | [OmniVoice](https://huggingface.co/k2-fsa/OmniVoice) | CC BY-NC |
 
 > [!IMPORTANT]
-> Two of these models are for **non-commercial use only**, and Colab's rules do not allow serving media to others from
+> Three of these models are for **non-commercial use only**, and Colab's rules do not allow serving media to others from
 > it. Use Live Dub for yourself, with videos you are allowed to watch.
 
-The two Kannada voices are synthetic, made with Indic Parler-TTS (Apache 2.0); no real person was copied.
+The 14 Kannada voices are synthetic, invented by OmniVoice; no real person was copied.
 Demo scene: *Tears of Steel*, (CC) Blender Foundation, [mango.blender.org](https://mango.blender.org),
 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), shortened and dubbed.
 
@@ -193,7 +195,7 @@ Demo scene: *Tears of Steel*, (CC) Blender Foundation, [mango.blender.org](https
 
 ```text
 extension/   the Chrome extension: plain JavaScript, no build step
-voice/       bridge.py runs on your PC, on_colab.py on the GPU, voices/ holds the two voices
+voice/       bridge.py runs on your PC, on_colab.py on the GPU, script.py holds the prompts, voices/ the 14 voices
 scripts/     dub a clip from the command line (needs Node.js and ffmpeg)
 tests/       npm test
 ```

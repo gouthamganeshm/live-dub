@@ -39,14 +39,14 @@ The player is late on purpose. While you watch one minute, the crew dubs the nex
 |---|---|---|---|---|---|
 | 🎚️ | **Sound engineer** | Demucs `htdemucs` | The scene's sound | Voices on one track, music and effects on another | 81 MB |
 | 👂 | **Listener** | Whisper large-v3-turbo | The scene's sound | Every word and when it was said | 1.6 GB |
-| 🕵️ | **Casting** | wav2vec2 age-gender | The voice of each line | *Man* or *woman* | 347 MB |
+| 🕵️ | **Casting** | ECAPA, wav2vec2 age-gender, wav2vec2 emotion | The voice of each line | *Who* it is, man, woman or child, and how excited | three small ones |
 | ✍️ | **Script writer** | Gemma 4 12B | The lines, and what was said just before | The same lines in everyday Kannada | 6.7 GB |
-| 🎭 | **Voice actor** | OmniVoice | Kannada text, a sample voice, sometimes a length | Spoken Kannada | 3.1 GB |
+| 🎭 | **Voice actor** | OmniVoice | Kannada text, the character's sample voice, sometimes a length | Spoken Kannada | 3.1 GB |
 
-The sixth member is not a model: the **🎬 director** is ordinary code in the extension. It decides where a scene ends, puts
+The last member is not a model: the **🎬 director** is ordinary code in the extension. It decides where a scene ends, puts
 every line in its place and mixes the sound.
 
-All five are loaded together and use 11 of the GPU's 15 GB, so nobody has to be fetched between scenes.
+All of them are loaded together on the GPU, so nobody has to be fetched between scenes.
 
 ## 3. The journey of one scene
 
@@ -66,27 +66,48 @@ short silence. If the scene is already in Kannada, the crew stops here.
 15.8 - 16.8   All right, fine.
 ```
 
-**🕵️ 4. Cast.** The small voice model listens to each line without the music and says who speaks. Short neighbouring
-sentences of the same speaker are joined, because they sound better said together.
+**🕵️ 4. Cast.** Three small models listen to each line without the music:
+
+- **ECAPA** tells voices apart. Lines that sound alike belong to one character, and the studio remembers the characters for the
+  whole video.
+- **wav2vec2 age-gender** says whether it is a man, a woman or a child.
+- **wav2vec2 emotion** says how excited the line sounds, from calm to shouting.
+
+Each new character gets a voice from a set of 14: six women, seven men and a child. It is the one nearest in pitch that nobody
+else in the video has yet. Almost every voice has a calm and a loud sample, and the line gets the one that fits its excitement.
+Somebody who says only a word or two is taken for the character they sound most like. Short neighbouring sentences of the same
+speaker are joined, because they sound better said together.
 
 ```text
-13.1 - 14.3   woman   I'm not freaked out by it.
+ 3.0 -  5.4   man 7, loud     Look, Celia, we have to follow our passions.
+ 8.9 - 12.8   woman 6, loud   Why don't you just admit that you're freaked out by my robot hand?
 ```
 
 **✍️ 5. Write.** Gemma gets the numbered lines, the last four Kannada lines for context, and one example scene that shows how
-people really talk. It writes what a Kannada speaker would *say*, not a word-by-word translation. If a line comes back
-with letters of another script in it, that line is asked for once more.
+people in Mysuru really talk. Each line comes with a word limit, taken from the time there is. Gemma first notes who talks
+to whom, ನೀನು or ನೀವು, and the mood; then it writes what a Kannada speaker would *say*, not a word-by-word translation.
+It also marks a laugh, a sigh or a gasp, and writes numbers in words, because the voice cannot read digits. If a line comes back with digits or letters of another
+script in it, that line is asked for once more; digits that are still there are turned into words.
+
+Kannada often takes longer to say than English. A line that needs more than about a third more time than it has goes back to
+Gemma to be said in fewer words. Lines with numbers are left alone, because shortening sometimes changed the number. Last, a
+short list turns bookish forms that slip through into spoken ones: ನನಗೆ becomes ನಂಗೆ, ವಿಚ್ಛೇದನ becomes ಡಿವೋರ್ಸ್.
 
 ```text
-I'm not freaked out by it.   →   ನನಗೆ ಭಯ ಆಗ್ತಿಲ್ಲ.
+I'm not freaked out by it.   →   ನಂಗೆ ಭಯ ಆಗ್ತಿಲ್ಲ.
 All right, fine.             →   ಸರಿ, ಆಯ್ತು.
 ```
 
-**🎭 6. Perform.** OmniVoice speaks up to six lines at a time, with the female or the male sample voice. If a line is too long
-for its place, it is asked to say it in exactly the time there is.
+**🎭 6. Perform.** OmniVoice speaks up to four lines at a time, each in its character's voice, and performs the marked
+laughs, sighs and gasps. Every line comes with the time it may take, at a pace where each word is clear: 12.5 letters a second. If
+it is still too long for its place, it is asked to say it a little faster, at most 1.15 times.
+
+Then Whisper listens to the Kannada. If it cannot recognise a line, or the line stops in the middle of its last word, it is
+spoken once more with a little more time, and the better one is used. Each line is made as loud as the original one was, so a whisper stays quiet and a shout is loud.
 
 **🎬 7. Place and play.** Each line starts where the original line did. If it still runs into the next one, it is sped up a
-little without changing its pitch. In this scene every line started on time.
+little without changing its pitch, at most 1.1 times. The next line then starts a bit late. Only when the dub is more than
+1.2 seconds late does it catch up faster, at most 1.3 times.
 
 ### How long it takes
 
@@ -101,7 +122,7 @@ perform          ███████████    5.3 s
 total                          16.5 s, so the crew keeps ahead of the film
 ```
 
-Non-stop fast talk can take longer than it lasts: 35 seconds took about 43. Then the player waits for the crew.
+Non-stop fast talk can take longer than it lasts: 35 seconds took about 49. Then the player waits for the crew.
 
 ## 4. How the parts talk to each other
 
@@ -129,16 +150,21 @@ sequenceDiagram
     W-->>G: words with times
     loop every line
         G->>V: the voice in that line
-        V-->>G: man or woman
+        V-->>G: whose voice, man, woman or child, how excited
     end
     G->>M: numbered lines and context
     M-->>G: numbered Kannada lines
+    G->>M: lines that are too long
+    M-->>G: shorter ones
     G-->>S: sound without voices, and the script
     S-->>P: the same
     P->>S: /speak: Kannada lines, voices, lengths
     S->>G: the same
-    G->>O: up to six lines at a time
+    G->>O: up to four lines at a time
     O-->>G: speech
+    G->>W: the speech
+    W-->>G: what it understood
+    Note over G: Gibberish is spoken again
     G-->>S: one clip per line
     S-->>P: the same
     Note over P: Place the lines, mix, play
@@ -149,7 +175,7 @@ sequenceDiagram
 | Video tab → player | Chrome's tab capture | Picture, and 48 kHz stereo sound |
 | Player ↔ studio | HTTP on your own PC, `127.0.0.1:8765` | JSON with the sound inside |
 | Studio ↔ Colab | Google's Colab CLI library, encrypted. It runs `prepare(…)` and `speak(…)` in your session | Sound as Opus, speech as FLAC |
-| `on_colab.py` ↔ four of the models | Inside one Python program | Sound and text in memory |
+| `on_colab.py` ↔ all models but Gemma | Inside one Python program | Sound and text in memory |
 | `on_colab.py` ↔ Gemma | HTTP inside the Colab computer, to Ollama on `127.0.0.1:11434` | Numbered lines of text |
 
 <details>
@@ -160,19 +186,21 @@ sequenceDiagram
 
 ```jsonc
 // from the player
-{ "sound": "<48 kHz stereo, base64>", "language": "kn", "earlier": ["male: ನೋಡು ಸೆಲಿಯಾ, …"] }
+{ "sound": "<48 kHz stereo, base64>", "language": "kn", "earlier": ["male: ನೋಡು ಸೆಲಿಯಾ, …"],
+  "film": "<the same for all scenes of one dub>" }
 
 // back to the player
 { "sound": "<the same without voices>",
-  "lines": [{ "start": 13.1, "end": 14.3, "gender": "female",
-              "original": "I'm not freaked out by it.", "text": "ನನಗೆ ಭಯ ಆಗ್ತಿಲ್ಲ." }] }
+  "lines": [{ "start": 13.1, "end": 14.3, "gender": "male", "voice": "man7", "tone": 1, "level": -21.5,
+              "original": "I'm not freaked out by it.", "text": "ನಂಗೆ ಭಯ ಆಗ್ತಿಲ್ಲ.", "sound": null }] }
 ```
 
 `POST /speak`, right after it:
 
 ```jsonc
-// "seconds" is null when the line may take its natural time
-{ "lines": [{ "text": "ನನಗೆ ಭಯ ಆಗ್ತಿಲ್ಲ.", "language": "kn", "voice": "kn-female", "seconds": null }] }
+// "seconds" is the time the line may take
+// "tone" is the sample to use, 0 calm or 1 loud; "level" is the loudness of the original line
+{ "lines": [{ "text": "ನಂಗೆ ಭಯ ಆಗ್ತಿಲ್ಲ.", "language": "kn", "voice": "man7", "tone": 1, "level": -21.5, "seconds": 1.8 }] }
 
 { "clips": ["<24 kHz speech, base64>"] }
 ```
@@ -211,7 +239,7 @@ Under a dubbed line, the track without voices takes over from the original, so t
 ```mermaid
 flowchart LR
     a["🔑 Sign in<br>first time only"] --> b["⚡ Borrow a GPU<br>from Colab"] --> c["📦 Install the<br>programs there"]
-    c --> d["🎚️👂🕵️🎭 Load<br>four models"] --> f["✅ Ready"]
+    c --> d["🎚️👂🕵️🎭 Load the<br>other models"] --> f["✅ Ready"]
     b --> e["✍️ Load Gemma 4<br>and let it practise once"] --> f
 ```
 
@@ -221,23 +249,32 @@ The models, about 12 GB, go straight from the internet to Colab. After a start t
 
 - **Listening:** Whisper hears the original sound, not the voices alone. On the voices alone it lost full stops and lines.
 - **Man or woman:** the voice model was right on 28 of 30 lines. A simple pitch rule took a shouting man for a woman.
+- **Who speaks:** two people were kept apart in a comedy scene, a quarrel and a sad scene, and six in a crowd. Lines of a second or
+  less are the hard ones.
+- **Rushing:** when the voice was asked to speak 1.2 to 1.7 times faster, Whisper misheard 35 to 61% of the letters instead of 24%. So
+  long lines are now shortened, not hurried.
 - **Script:** tried on two scenes. Sarvam-Translate is accurate but bookish, TranslateGemma 12B bookish too, Gemma E4B
   fast but weaker. One example scene in the prompt helps more than rules. Asking for JSON made Gemma 8 times slower, so it
   answers in numbered lines. Some lines still miss the exact meaning.
 - **Voice:** chosen by ear. With the same seven lines, a Kannada Whisper model misheard 13% of OmniVoice's letters, 10 to 17%
   of Indic-Speak's, 26% of Gemini TTS's and 38% of Indic Parler-TTS's. That measures clearness, not naturalness.
-- **Speed of the voice:** 16 steps, half the default. Each line costs about a second, mostly for the sample voice, so the
-  samples are short (3.4 and 4.5 seconds).
+- **Time for each line:** of 48 lines in eight voices, 11 came out as gibberish when the voice chose the length itself, and 1 to 3
+  when it was given 12.5 to 14.5 letters a second. Of 14 lines that were unclear or stopped too early, a second try with 12% more
+  time left one.
+- **Speed of the voice:** 32 steps, its maker's default: 21 seconds of speech take 12 seconds. 32 was
+  good enough by ear, and 64 take twice as long. The sample voices are short, about 4 seconds, because every line pays for them.
 - **In step:** of 18 lines of fast talk, 17 were on time and one was 0.34 seconds late.
 - **Music:** on speech over known music, the music's level changed by 0.5 dB, and the voice dropped by 40 dB.
 
 **Limits**
 
-- OmniVoice takes no acting directions. Its feeling comes from the sample voice, one for women and one for men, both
-  synthetic. To change one, replace the clip (3 to 10 seconds) in [`voice/voices/`](../voice/voices) and its exact words in
-  `texts.json`.
+- OmniVoice takes no acting directions. Its feeling comes from the sample: calm or loud, nothing in between.
+- The 14 voices were invented by OmniVoice itself; no real person was copied. To change one, replace its clip (3 to 10 seconds)
+  in [`voice/voices/`](../voice/voices) and its exact words in `cast.json`. Let it finish its last word and end in about 0.2
+  seconds of silence: OmniVoice ends its lines the way the sample ends, and takes over its pace.
+- With more than six women or seven men in a video, some share a voice. A very short line can get the wrong character's voice.
 - Sung lyrics are not always told apart from speech and may be dubbed.
-- OmniVoice and the man-or-woman model are for non-commercial use only. Colab gives one free GPU at a time and its rules bar
+- OmniVoice and the two wav2vec2 models are for non-commercial use only. Colab gives one free GPU at a time and its rules bar
   serving media to others, so this is for personal use.
 
 An earlier version used Gemini instead of these models; it is kept under the tag `gemini-version`.

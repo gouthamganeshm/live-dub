@@ -5,7 +5,7 @@ import { Director } from '../extension/player/director.js';
 import { Downmix } from '../extension/player/downmix.js';
 import { ReplaySound } from '../extension/player/replay-sound.js';
 import { SceneCutter } from '../extension/player/scenes.js';
-import { place, speedUp } from '../extension/player/take.js';
+import { place, speedUp, trim } from '../extension/player/take.js';
 import { checkReady, prepareScene, speakLines } from '../extension/studio.js';
 import { layOut, mix, wav } from '../scripts/audio.mjs';
 
@@ -92,11 +92,25 @@ test('speeding up shortens speech but keeps its pitch', () => {
   assert.ok(Math.abs(crossings / (fast.length / 24000) - 200) < 8);
 });
 
+test('trimming takes the silence away, never the end of a word, however quiet the line is', () => {
+  // Half a second of silence, then a word that dies away until 1.5 s, then silence.
+  const word = (peak) => Int16Array.from({ length: 24000 * 2.5 }, (_, i) => {
+    const t = i / 24000;
+    const strength = t < 0.5 || t > 1.5 ? 0 : t < 1.2 ? 1 : 10 ** (-(t - 1.2) / 0.3 * 2);
+    return peak * strength * Math.sin(2 * Math.PI * 200 * t);
+  });
+  for (const peak of [20000, 5000, 1500]) {
+    const seconds = trim(word(peak)).length / 24000;
+    assert.ok(seconds > 1 && seconds < 1.25, `${peak}: ${seconds}`);
+  }
+  assert.equal(trim(new Int16Array(24000)).length < 24000, true);
+});
+
 test('a long line is hurried and pushes the next one back, never over it', () => {
   const lines = [{ start: 0, end: 2, text: 'a' }, { start: 2, end: 4, text: 'b' }];
   const { placed } = place([tone(4), tone(1)], lines, { start: 10, end: 20 }, 0);
   assert.equal(placed[0].at, 10);
-  assert.ok(Math.abs(placed[0].end - (10 + 4 / 1.45)) < 0.1);
+  assert.ok(Math.abs(placed[0].end - (10 + 4 / 1.1)) < 0.1); // never rushed, so the next one starts late
   assert.equal(placed[1].at, placed[0].end);
   assert.equal(placed[1].text, 'b');
 });
@@ -142,7 +156,7 @@ test('downmix keeps speech, removes what 16 kHz cannot hold, and joins blocks sm
   assert.ok(level(12000) < 300, `${level(12000)}`);
 });
 
-test('the voice gets the text, who speaks, and an exact length only where a line would not fit', async (t) => {
+test('the voice gets the text, who speaks, and time enough to say every word to its end', async (t) => {
   const asked = [];
   Uint8Array.fromBase64 ??= (text) => new Uint8Array(Buffer.from(text, 'base64'));
   const clip = Buffer.from(new Int16Array([5, -5]).buffer).toString('base64');
@@ -151,16 +165,33 @@ test('the voice gets the text, who speaks, and an exact length only where a line
     return Response.json({ clips: [clip, clip, clip] });
   });
   const lines = [
-    { start: 0, end: 1, text: 'ಸರಿ', gender: 'male' },
+    { start: 0, end: 1, text: 'ಸರಿ', voice: 'man1', tone: 1, level: -20 },
     { start: 2, end: 3.5, text: 'x'.repeat(26), gender: 'female' },
     { start: 4, end: 5, text: 'x'.repeat(26), gender: 'male' },
   ];
   const clips = await speakLines({ lines, languageCode: 'kn' });
   const [first, fits, hurried] = asked[0].lines;
-  assert.deepEqual(first, { text: 'ಸರಿ', language: 'kn', voice: 'kn-male', seconds: null });
-  assert.equal(fits.seconds, null);
-  assert.equal(hurried.seconds.toFixed(2), '1.43');
+  assert.deepEqual(first, { text: 'ಸರಿ', language: 'kn', voice: 'man1', tone: 1, level: -20, seconds: first.seconds });
+  assert.ok(first.seconds > 0.8); // one short word: enough time to say it to its end
+  assert.equal(fits.seconds.toFixed(2), '2.00');
+  assert.equal(hurried.seconds.toFixed(2), '1.81'); // 2 s of text in 1 s of time: a little brisker, never rushed
   assert.deepEqual([...clips[1]], [5, -5]);
+});
+
+test('a laugh or a sigh goes to the voice with the line, and gets time of its own', async (t) => {
+  let asked;
+  Uint8Array.fromBase64 ??= (text) => new Uint8Array(Buffer.from(text, 'base64'));
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    asked = JSON.parse(init.body).lines;
+    return Response.json({ clips: ['', ''] });
+  });
+  const line = { start: 0, end: 1.1, text: 'x'.repeat(13), gender: 'male' };
+  await speakLines({ lines: [{ ...line, sound: 'sigh' }, { ...line, start: 3, end: 4.1, sound: null }], languageCode: 'kn' });
+  assert.equal(asked[0].text, `[sigh] ${line.text}`);
+  assert.equal(asked[0].seconds.toFixed(2), '1.81'); // it has 3 s, so nothing is hurried
+  assert.equal(asked[1].text, line.text);
+  await speakLines({ lines: [{ ...line, sound: 'sigh' }], languageCode: 'kn' });
+  assert.equal(asked[0].seconds.toFixed(2), '1.51'); // hurried, never more than 1.15 times
 });
 
 test('says how to start the studio when it is not running', async (t) => {

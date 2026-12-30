@@ -2,7 +2,8 @@
 
 const RATE = 24000;
 const FRAME = RATE / 50; // 20 ms
-const QUIET = 200;
+const QUIET = 0.006; // of the loudest moment, 44 dB below it: a word dies away long before it is over
+const TAIL = 4 * FRAME; // kept after the last sound
 
 const loudness = (samples) => {
   let sum = 0;
@@ -13,9 +14,12 @@ const loudness = (samples) => {
 export function trim(samples) {
   let start = 0;
   let end = samples.length;
-  while (start + FRAME < end && loudness(samples.subarray(start, start + FRAME)) < QUIET) start += FRAME;
-  while (end - FRAME > start && loudness(samples.subarray(end - FRAME, end)) < QUIET) end -= FRAME;
-  return samples.subarray(Math.max(0, start - FRAME), Math.min(samples.length, end + FRAME));
+  let loudest = 0;
+  for (let at = 0; at + FRAME <= samples.length; at += FRAME) loudest = Math.max(loudest, loudness(samples.subarray(at, at + FRAME)));
+  const quiet = Math.max(2, loudest * QUIET);
+  while (start + FRAME < end && loudness(samples.subarray(start, start + FRAME)) < quiet) start += FRAME;
+  while (end - FRAME > start && loudness(samples.subarray(end - FRAME, end)) < quiet) end -= FRAME;
+  return samples.subarray(Math.max(0, start - FRAME), Math.min(samples.length, end + TAIL));
 }
 
 /** Speeds speech up without raising its pitch (overlap-add with best-match search). */
@@ -50,8 +54,10 @@ export function speedUp(samples, rate) {
   return Int16Array.from(out.subarray(0, written), (v) => Math.max(-32768, Math.min(32767, v)));
 }
 
-const MAX_RATE = 1.45;
-const OVERLAP = 0.4; // a different speaker may cut in this much, as people do
+const MAX_RATE = 1.1; // more sounds rushed, so a line may rather start a little late
+const LATE = 1.2; // seconds; from here on it has to catch up
+const CATCH_UP = 1.3;
+const OVERLAP = 0.15; // a different speaker may cut in this much; more would cover the last word
 
 /** Gives every piece a start time: with its original line, after the previous one, hurried if it must. */
 export function place(pieces, lines, scene, cursor) {
@@ -62,7 +68,8 @@ export function place(pieces, lines, scene, cursor) {
     const at = Math.max(cursor - (cutsIn ? OVERLAP : 0), scene.start + line.start);
     const next = i + 1 >= lines.length ? scene.end : scene.start + lines[i + 1].start;
     const room = Math.max(next - at, 0.3);
-    const samples = speedUp(piece, Math.min(MAX_RATE, piece.length / RATE / room));
+    const most = at - scene.start - line.start > LATE ? CATCH_UP : MAX_RATE;
+    const samples = speedUp(piece, Math.min(most, piece.length / RATE / room));
     const end = at + samples.length / RATE;
     cursor = Math.max(cursor, end);
     placed.push({ at, end, samples, text: line.text });
