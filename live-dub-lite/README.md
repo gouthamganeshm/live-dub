@@ -138,14 +138,24 @@ from huggingface.co and github.com on the first start.
 
 ## Models and licences
 
+These six AI models run on your computer while a video is dubbed. The extension uses no others.
+
 | Job | Model | Size | Licence |
 |---|---|---|---|
-| Hear the words | [TinyASR](https://github.com/dkaraush/tinyasr), with [Silero VAD](https://github.com/snakers4/silero-vad) | 35 MB | Apache 2.0, MIT |
+| Notice when somebody speaks | [Silero VAD](https://github.com/snakers4/silero-vad) | 2 MB | MIT |
+| Hear the words | [TinyASR](https://github.com/dkaraush/tinyasr) by dkaraush | 33 MB | Apache 2.0 |
 | Take the voices out | [Spleeter](https://github.com/deezer/spleeter) 2 stems, [ONNX by csukuangfj](https://huggingface.co/csukuangfj/sherpa-onnx-spleeter-2stems) | 79 MB | MIT |
 | Tell people apart | [WeSpeaker ResNet34-LM](https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM) | 27 MB | CC BY 4.0 |
 | Write the Kannada | [IndicTrans2](https://github.com/AI4Bharat/IndicTrans2) 200M by AI4Bharat, [ONNX by hari31416](https://huggingface.co/hari31416/indictrans2-en-indic-dist-200M-ONNX-int8) | 297 MB | MIT |
 | Speak it | [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) by Kyutai, [taught Kannada](https://huggingface.co/Thanushttk/pocket-tts-multilingual) by Thanush Thankachan | 101 MB | CC BY 4.0 |
-| Run the models | [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) | 18 MB | MIT |
+
+Pocket TTS and a small part of IndicTrans2 are already in the folder. The rest is the 427 MB download of the first start.
+
+**Also inside, but not an AI model:** [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) by Microsoft (MIT), the program
+part that runs most of the models.
+
+**Used once, not part of the extension:** [OmniVoice](https://huggingface.co/k2-fsa/OmniVoice) invented the 14 voices beforehand.
+It does not run on your computer.
 
 **Whose voices are these?** Nobody's. All 14 were invented by a computer. The actors in the film are never copied: a real
 person's voice needs that person's consent.

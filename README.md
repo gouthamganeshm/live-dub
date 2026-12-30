@@ -150,6 +150,8 @@ Press **Ctrl+C** in the studio window, so that your free GPU time is not used up
 
 ## 🧠 How it works
 
+This is the Colab version. Live Dub Lite works with [other, smaller models](live-dub-lite/README.md#models-and-licences).
+
 Open AI models work like a small film crew on your free GPU:
 
 | | Role | Model | What it does |
@@ -197,6 +199,11 @@ What comes next: the [roadmap](docs/ROADMAP.md).
 
 ## 📦 Models and licences
 
+**Live Dub Lite** runs six models in your browser: Silero VAD, TinyASR, Spleeter, WeSpeaker, IndicTrans2 and Pocket TTS.
+[Their sizes and licences](live-dub-lite/README.md#models-and-licences) are in its own guide.
+
+**The Colab version** uses these:
+
 | Job | Model | Licence |
 |---|---|---|
 | Separate voices from music | [Demucs](https://github.com/adefossez/demucs) `htdemucs` | MIT |
@@ -208,7 +215,7 @@ What comes next: the [roadmap](docs/ROADMAP.md).
 | Speak it | [OmniVoice](https://huggingface.co/k2-fsa/OmniVoice) | CC BY-NC |
 
 > [!IMPORTANT]
-> Three of these models are for **non-commercial use only**, and Colab's rules do not allow serving media to others from
+> Three of the Colab models are for **non-commercial use only**, and Colab's rules do not allow serving media to others from
 > it. Use Live Dub for yourself, with videos you are allowed to watch.
 
 The 14 Kannada voices are synthetic, invented by OmniVoice; no real person was copied.
