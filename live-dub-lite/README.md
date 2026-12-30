@@ -9,7 +9,9 @@ No account, no key, no Colab, no Python, no server. Load the extension, press on
 
 ## See it work
 
-[![Watch the 65-second demo of Live Dub Lite](https://raw.githubusercontent.com/gouthamganeshm/live-dub/main/docs/media/lite-demo.jpg)](https://github.com/gouthamganeshm/live-dub/blob/main/docs/media/lite-demo.mp4)
+https://github.com/user-attachments/assets/0fcd6dee-bca4-48f0-b164-d1c12f9ed9b7
+
+**🔊 Press play, then turn the sound on with the speaker button.** If it does not start, reload the page.
 
 *65 seconds: set-up, one click, and the dub of a public speech. The Kannada voice and its timing are the extension's real
 output. The wait of 41 seconds is shortened. Video: remarks of December 10, 2026, The White House, public domain, via

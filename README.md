@@ -36,7 +36,16 @@
 | **Voices** | 14 voices, calm and loud | 14 voices, more expressive |
 | **Best for** | Trying it now, and everyday use | The best sound, when a free graphics card is to be had |
 
-**New here? Start with [Live Dub Lite](live-dub-lite/README.md).** The rest of this page is about the Colab version.
+### Live Dub Lite in 65 seconds
+
+https://github.com/user-attachments/assets/0fcd6dee-bca4-48f0-b164-d1c12f9ed9b7
+
+**🔊 Press play, then turn the sound on with the speaker button.** Set-up, one click, and the Kannada dub of a public speech. The
+voice is computer-made, not the speaker's own, and the AI translation may contain mistakes. Video: The White House, public
+domain, via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:President_Trump_Delivers_Remarks,_Dec._10,_2026.webm).
+
+**New here? [Download live-dub-lite.zip](https://github.com/gouthamganeshm/live-dub/releases/latest/download/live-dub-lite.zip) and
+follow the [Live Dub Lite guide](live-dub-lite/README.md).** The rest of this page is about the Colab version.
 
 ---
 
