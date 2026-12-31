@@ -14,6 +14,16 @@ output. The wait of 41 seconds is shortened. Video: remarks of December 10, 2026
 [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:President_Trump_Delivers_Remarks,_Dec._10,_2026.webm). The voice is
 invented, not the speaker's own, and the AI translation may contain mistakes.*
 
+## New in version 0.2.0
+
+- **Men sound like men.** A man who speaks high, in a speech for example, no longer gets a woman's voice.
+- **Whole sentences.** A sentence that goes on after a pause, or into the next scene, is translated in one piece.
+- **Better in step.** Picture and sound no longer drift apart when the computer is busy.
+- **More natural Kannada.** *300 million* is ಮೂವತ್ತು ಕೋಟಿ, respected people are ಅವ್ರು, and films about space use the right words.
+
+**Do you have an older version?** Download the zip again, unpack it, and copy the new files over the old ones in the same folder. Then
+press the round arrow on the **Live Dub Lite** card in `chrome://extensions`. The models are not downloaded again.
+
 ## What you need
 
 | | |
@@ -66,24 +76,24 @@ Everything in the grey box runs inside your browser.
 
 ```mermaid
 flowchart LR
-    tab["🎞️ Video tab<br>plays the original"] --> cut["✂️ Cut into scenes<br>6 to 16 s, at pauses"]
+    tab["🎞️ Video tab<br>plays the original"] --> cut["✂️ Cut into scenes<br>6 to 20 s, at pauses"]
     subgraph pc["Your computer"]
         cut --> part["🎚️ Take the voices out<br>Spleeter"]
         cut --> listen["👂 Listen and cast<br>TinyASR, WeSpeaker"]
         listen --> write["✍️ Write Kannada<br>IndicTrans2, phrasebook"]
         write --> speak["🎭 Speak it<br>Pocket TTS voice cloner"]
     end
-    part -->|music and effects| player["📺 Player tab<br>32 to 50 s behind"]
+    part -->|music and effects| player["📺 Player tab<br>28 to 48 s behind"]
     speak -->|Kannada voices| player
     tab -->|picture| player
 ```
 
 | Step | What happens |
 |---|---|
-| ✂️ **Scenes** | The tab's sound is cut at pauses, so no sentence is torn apart |
+| ✂️ **Scenes** | The tab's sound is cut at pauses. A sentence that is not over yet moves on to the next scene, so it is not torn apart |
 | 🎚️ **Voices out** | Spleeter splits the sound in two: the actors, and everything else. Music and effects keep their full level |
 | 👂 **Listen** | TinyASR writes down each English word and when it was said |
-| 🕵️ **Cast** | Each voice gets a fingerprint. The same person keeps the same Kannada voice for the whole film; there are 14 voices: seven men, six women and a child |
+| 🕵️ **Cast** | Each voice gets a fingerprint. It also tells a man from a woman, together with how high the voice is. The same person keeps the same Kannada voice for the whole film; there are 14 voices: seven men, six women and a child |
 | ✍️ **Write** | More than 500 everyday English lines come straight from a hand-written phrasebook. IndicTrans2 translates the rest, and then rules turn written Kannada into spoken: *ಮಾಡುತ್ತಿದ್ದೇನೆ* becomes *ಮಾಡ್ತಿದ್ದೀನಿ*. Numbers become words. It chooses ನೀನು or ನೀವು by how people address each other |
 | 🎭 **Speak** | Pocket TTS is a voice cloner: it hears a few seconds of a voice and goes on speaking in the same voice **and the same mood**. Almost every voice has a calm and an upset sample, and how the actor sounds decides which one is used. Each line is said three ways, and the one closest to the actor stays. It gets the actor's loudness, and the sound of the room or the telephone they are in |
 | 📺 **Player** | Every line starts with its actor. A line that is too long first loses words nobody misses, then is said a little faster, and never over someone else |
@@ -102,10 +112,14 @@ Measured on a laptop with an Intel Core 5 210H and 16 GB of memory:
 
 | | |
 |---|---|
-| The dub begins after | about 35 s, up to 50 s when people talk without a break |
-| The player stays behind the original by | 32 to 50 s |
-| Waiting in between, in tests of one to two minutes | none |
-| Memory while dubbing | about 2.7 GB for the whole browser |
+| The dub begins after | 29 to 37 s |
+| The player stays behind the original by | 28 to 48 s |
+| Waiting in between, in five to six minutes | up to three times, 3 to 6 s each |
+| Processor | 36 to 44 % on average, no graphics card |
+| Memory while dubbing | 2.8 GB for the whole browser, about 4 GB with everyday tabs open as well |
+
+These are four recordings: a science film, two public speeches and an interview. The screen was being recorded at the same time,
+which also takes some of the computer's power.
 
 A slower computer waits longer before it begins, so that it does not have to stop later.
 
@@ -115,6 +129,7 @@ A slower computer waits longer before it begins, so that it does not have to sto
 - **The acting is good, not human.** The voices can be calm or upset. They cannot whisper, cry or laugh yet.
 - **Some lines miss the meaning,** mostly jokes, slang and sentences that were hard to hear.
 - **Very short lines** ("Oh", "What?") sometimes get another character's voice.
+- **Man or woman** is still a guess. A woman with a very deep voice can get a man's voice.
 - **Children:** there is one child's voice. A second child gets the same one, a little higher.
 - **Fast arguments:** the Kannada can fall a few seconds behind the lips and catches up at the next pause.
 - **Copy-protected films** (Netflix, Prime Video and similar) usually cannot be recorded.

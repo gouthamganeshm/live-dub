@@ -33,8 +33,8 @@ const makers = {
     const know = await loadRecogniser(await model('cast/voxceleb_resnet34_LM.onnx'));
     const part = await loadParter({ voices: await model('part/vocals.onnx'), others: await model('part/accompaniment.onnx') });
     const writer = new Writer({ write, listen, know, part, english: new Map(Object.entries(await table('write/english.json'))) });
-    return async ({ stereo, film }, tell) => {
-      const made = await writer.scene(stereo, film, tell);
+    return async ({ stereo, film, last }, tell) => {
+      const made = await writer.scene(stereo, film, tell, last);
       return [made, [made.background.buffer]];
     };
   },

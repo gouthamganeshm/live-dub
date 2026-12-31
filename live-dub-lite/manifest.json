@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Live Dub Lite",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Dubs English videos into everyday Kannada, on your own computer. No account, no server, nothing else to install.",
   "minimum_chrome_version": "140",
   "permissions": ["tabCapture", "storage", "unlimitedStorage", "scripting", "webNavigation"],

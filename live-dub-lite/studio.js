@@ -57,11 +57,12 @@ export async function prepare(tell) {
 /**
  * A scene's 48 kHz stereo sound -> its script, and the same sound without voices.
  * lines: [{ start, end, text, original, gender, side, … }] in seconds from the start of the scene; the rest is for speakLines.
- * film: the same for all scenes of one dub, so that everybody keeps their voice.
+ * film: the same for all scenes of one dub, so that everybody keeps their voice. last: nothing follows.
+ * again: a sentence was not over; the next scene has to start here, in seconds from the start of this one. Or null.
  */
-export async function prepareScene({ stereo, film }) {
+export async function prepareScene({ stereo, film, last = false }) {
   await ready;
-  return writer.ask({ stereo, film }, [stereo.buffer]);
+  return writer.ask({ stereo, film, last }, [stereo.buffer]);
 }
 
 /** The lines of one scene, and where it is in the film -> [{ at, text, samples }]: when each is said, and its 24 kHz sound. */

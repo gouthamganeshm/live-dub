@@ -11,9 +11,10 @@ export class Director {
   #next = 0; // first scene not yet handed over
   #cursor = 0;
   #stopped = false;
+  #written = Promise.resolve(null); // where the next scene has to start again, if a sentence was not over
 
   /**
-   * write(scene) -> lines; speak(lines, scene) -> when each is said and its sound.
+   * write(scene) -> { lines, again }; speak(lines, scene) -> when each is said and its sound.
    * events: onLines({ placed, spoken }), onProblem(error, fatal)
    */
   constructor({ write, speak }, events) {
@@ -37,11 +38,11 @@ export class Director {
   }
 
   async add(scene) {
-    const entry = { scene, lines: [], ready: false };
+    const entry = { scene, lines: [], ready: false, until: scene.end };
     this.#scenes.push(entry);
     const from = performance.now();
     try {
-      if (scene.loud && !this.#stopped) await this.#dub(entry);
+      if (!this.#stopped) await this.#dub(entry);
     } catch (error) {
       entry.lines = [];
       const fatal = FATAL.test(error.message);
@@ -55,16 +56,21 @@ export class Director {
   }
 
   async #dub(entry) {
-    const { scene } = entry;
-    const lines = await this.#write(scene);
+    const written = this.#written.then(async (from) => {
+      if (from !== null) entry.scene = { ...entry.scene, start: from };
+      return from === null && !entry.scene.loud ? { lines: [], again: null } : this.#write(entry.scene);
+    });
+    this.#written = written.then(({ again }) => again ?? null, () => null);
+    const { lines, again } = await written;
+    entry.until = again ?? entry.scene.end;
     if (!lines.length || this.#stopped) return;
-    const said = await this.#speak(lines, scene);
+    const said = await this.#speak(lines, entry.scene);
     entry.lines = lines.map((line, i) => ({ ...line, ...said[i] }));
   }
 
   #handOver() {
     while (this.#scenes[this.#next]?.ready) {
-      const { scene, lines } = this.#scenes[this.#next];
+      const { scene, lines, until } = this.#scenes[this.#next];
       this.#scenes[this.#next++] = { ready: true };
       if (lines.length) {
         const { placed, cursor } = place(lines, scene, this.#cursor);
@@ -73,7 +79,7 @@ export class Director {
         const spoken = lines.map((line) => ({ from: scene.start + line.start, to: scene.start + line.end }));
         this.#events.onLines({ placed, spoken });
       }
-      this.readyUntil = scene.end;
+      this.readyUntil = until;
     }
   }
 }

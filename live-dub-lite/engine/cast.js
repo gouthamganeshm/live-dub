@@ -1,5 +1,7 @@
 // Who speaks: tells the characters of a film apart by their voices, and gives each a Kannada voice of their own.
 import { FFT } from './fft.js';
+import { open as goesOn } from './lines.js';
+import { manly } from './manly.js';
 import { floats, open } from './ort.js';
 import { measure } from './tone.js';
 
@@ -10,7 +12,7 @@ const MAYBE = 0.18; // enough for a short line, or when the tone fits too
 const SHORT = 1.2; // seconds; shorter lines say little about who speaks
 const CHILD = 20; // half tones above 100 Hz: 317 Hz. Women reach it too when they shout, so a child has to speak for a while
 const SURE = 3; // seconds
-const WOMAN = 8.3; // 162 Hz
+const CLEAR = 0.15; // of manly(): sure enough to give somebody another voice
 
 // The invented voices and how high each speaks when it is calm.
 export const VOICES = [
@@ -89,6 +91,15 @@ export async function loadRecogniser(model) {
   };
 }
 
+/** Two more words of a sentence that had not ended come from the one who began it. -> who, or undefined */
+function beginner(lines, line) {
+  for (let i = lines.indexOf(line); i > 0; i--) {
+    const [before, after] = [lines[i - 1], lines[i]];
+    if (!before.words || !goesOn(before) || after.start - before.end > 2.1) return;
+    if (before.who) return before.who;
+  }
+}
+
 /** The characters of one film. They are remembered from scene to scene, so everybody keeps their voice. */
 export class Cast {
   characters = [];
@@ -99,7 +110,8 @@ export class Cast {
     const order = [...lines].sort((a, b) => b.end - b.start - (a.end - a.start));
     for (const line of order) {
       const seconds = line.end - line.start;
-      const scored = this.characters.map((who) => ({ who, score: this.#score(line, who) })).sort((a, b) => b.score - a.score);
+      const same = seconds < 1.5 && /^\p{Ll}/u.test(line.text) ? beginner(lines, line) : null;
+      const scored = this.characters.map((who) => ({ who, score: this.#score(line, who) + (who === same ? 0.3 : 0) })).sort((a, b) => b.score - a.score);
       const [first] = scored;
       let who = first && first.score >= (seconds < SHORT ? MAYBE : SAME) ? first.who : null;
       if (!who && first && (!line.print || seconds < 0.8)) who = first.who;
@@ -112,6 +124,8 @@ export class Cast {
     }
     this.#merge(lines);
     for (const line of lines) this.#give(line.who);
+    const all = this.characters.reduce((sum, who) => sum + who.seconds, 0);
+    for (const who of this.characters) who.alone = who.seconds > 0.8 * all;
   }
 
   #score(line, who) {
@@ -157,12 +171,18 @@ export class Cast {
   }
 
   #give(who) {
-    if (who.voice) return;
     const tone = Number.isNaN(who.middle) ? 5 : who.middle;
-    who.gender = tone >= CHILD && who.seconds >= SURE ? 'child' : tone >= WOMAN ? 'woman' : 'man';
+    const man = manly(who.print, who.middle, who.seconds);
+    const gender = tone >= CHILD && who.seconds >= SURE && man < CLEAR ? 'child' : man > 0 ? 'man' : 'woman';
+    // The first words can mislead. Better another voice after a few lines than a wrong one to the end.
+    if (who.voice && (gender === who.gender || Math.abs(man) < CLEAR || who.gender === 'child' || gender === 'child' || who.seconds > 30)) return;
+    who.gender = gender;
+    who.voice = null;
+    // A man who speaks up, to a hall say, is no lighter a voice for it: rather a fuller one.
+    const calm = gender === 'man' && tone > 4 ? 4 - 0.45 * (tone - 4) : tone;
     const fits = VOICES.filter((voice) => voice.gender === who.gender);
     const taken = (voice) => this.characters.filter((other) => other.voice?.name === voice.name).length;
-    const [voice] = fits.sort((a, b) => taken(a) - taken(b) || Math.abs(a.tone - tone) - Math.abs(b.tone - tone));
+    const [voice] = fits.sort((a, b) => taken(a) - taken(b) || Math.abs(a.tone - calm) - Math.abs(b.tone - calm));
     who.shift = [0, 2, -2, 3.5][taken(voice) % 4]; // half tones: another character with the same voice sounds different
     who.voice = voice;
   }

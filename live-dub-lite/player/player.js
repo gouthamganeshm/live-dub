@@ -1,6 +1,7 @@
 // Watches another tab a little late: records its picture and sound, has each scene dubbed,
 // and replays it with the dub in step.
 import { DEFAULTS } from '../settings.js';
+import { readable } from '../engine/kannada.js';
 import * as studio from '../studio.js';
 import { capture } from './capture.js';
 import { Director } from './director.js';
@@ -38,6 +39,16 @@ try {
   await run(job);
 } catch (error) {
   fail(error.message);
+}
+
+/**
+ * Chrome slows a page down once its window is covered and it makes no sound; while the dub is being prepared, that would stop
+ * it for minutes. A tone too low and too soft to hear keeps it at work.
+ */
+function hum(context) {
+  const tone = new OscillatorNode(context, { frequency: 25 });
+  tone.connect(new GainNode(context, { gain: 0.001 })).connect(context.destination);
+  tone.start();
 }
 
 async function run({ streamId, tabId, settings: chosen }) {
@@ -79,15 +90,16 @@ async function run({ streamId, tabId, settings: chosen }) {
   const sound = new ReplaySound(output, original, background);
   const picture = new ReplayPicture(video, stream.getVideoTracks()[0]);
   const dub = new DubTrack(output);
+  hum(output);
   dub.volume = settings.dubVolume;
 
   // --- Dubbing -------------------------------------------------------------
   const director = new Director(
     {
-      write: async ({ start, end }) => {
-        const { background, lines } = await studio.prepareScene({ stereo: sound.between(start, end), film });
+      write: async ({ start, end, last }) => {
+        const { background, lines, again } = await studio.prepareScene({ stereo: sound.between(start, end), film, last });
         sound.addBackground(start, background);
-        return lines;
+        return { lines, again: again === null ? null : start + again };
       },
       speak: (lines, { start, end }) => studio.speakLines({ lines, start, length: end - start, film }),
     },
@@ -102,6 +114,8 @@ async function run({ streamId, tabId, settings: chosen }) {
   // --- Sound in ------------------------------------------------------------
   const downmix = new Downmix();
   const submit = (scene) => scene && director.add(scene);
+  // The last scene may have to finish a sentence of the one before.
+  const submitRest = () => cutter.length && director.add({ start: cutter.length, end: cutter.length, loud: false, ...cutter.flush(), last: true });
   capture(stream.getAudioTracks()[0], (stereo) => {
     if (finished) return;
     const samples = downmix.push(stereo);
@@ -109,7 +123,7 @@ async function run({ streamId, tabId, settings: chosen }) {
     media.heard(isSpeech(samples, 100));
     if (media.paused) {
       picture.stop();
-      if (++idleBlocks === FLUSH_BLOCKS) submit(cutter.flush());
+      if (++idleBlocks === FLUSH_BLOCKS) submitRest();
       return;
     }
     idleBlocks = 0;
@@ -122,7 +136,7 @@ async function run({ streamId, tabId, settings: chosen }) {
       if (finished) return;
       finished = true;
       picture.stop();
-      submit(cutter.flush());
+      submitRest();
     };
   }
 
@@ -200,7 +214,7 @@ async function run({ streamId, tabId, settings: chosen }) {
     }
 
     layout();
-    $('caption').textContent = settings.subtitles && started ? dub.textAt(now) : '';
+    $('caption').textContent = settings.subtitles && started ? readable(dub.textAt(now)) : '';
     $('play').textContent = userPaused ? 'Play' : 'Pause';
     $('notice').hidden = started && (shouldPlay || userPaused);
     if (atEnd) {

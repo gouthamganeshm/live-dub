@@ -3,16 +3,16 @@ import { existsSync } from 'node:fs';
 import test from 'node:test';
 import { Cast } from '../engine/cast.js';
 import { plan } from '../engine/dub.js';
-import { address, numberInWords, shorter, spoken } from '../engine/kannada.js';
-import { join, sentences } from '../engine/lines.js';
-import { look, meant } from '../engine/phrasebook.js';
+import { address, numberInWords, readable, shorter, spoken } from '../engine/kannada.js';
+import { join, mended, sentences, unfinished } from '../engine/lines.js';
+import { look, meant, RESPECTED, respectfully } from '../engine/phrasebook.js';
 import { colour, echo, side, tint, towards } from '../engine/room.js';
-import { isPolite, script } from '../engine/script.js';
+import { isPolite, naming, script } from '../engine/script.js';
 import { breaths, cutter, trim } from '../engine/speak.js';
 import { fit, lift } from '../engine/stretch.js';
 import { follow, measure, moodOf, toneOf } from '../engine/tone.js';
 import { inKannada } from '../engine/write.js';
-import { Blocks } from '../player/capture.js';
+import { Blocks, bridge, Gaps } from '../player/capture.js';
 import { place } from '../player/take.js';
 import { LONGEST_SCENE, SceneCutter } from '../player/scenes.js';
 import { sound, studio } from './kit.mjs';
@@ -98,6 +98,41 @@ test('one person’s short sentences are said in one breath, two people’s neve
   assert.equal(join([{ ...a, who: 1 }, { ...b, who: 1 }, { ...c, who: 2 }]).length, 2);
 });
 
+test('a sentence said in pieces, or cut by the end of a scene, stays one sentence', () => {
+  const say = (text, start) => text.split(' ').map((word, i) => ({ text: word, start: start + i * 0.3, end: start + i * 0.3 + 0.25 }));
+  const one = (words) => join(sentences(words).map((line) => ({ ...line, who: 1 }))).map((line) => line.text);
+  assert.deepEqual(one([...say("Roman's camera sees through the dust,", 0), ...say('showing an ocean of stars.', 3)]), ["Roman's camera sees through the dust, showing an ocean of stars."]);
+  assert.deepEqual(one([...say('This image shows its power.', 0), ...say('And planet-finding promise.', 2.4)]), ['This image shows its power and planet-finding promise.']);
+  assert.deepEqual(one([...say('He went home.', 0), ...say('And she stayed there with him.', 2)]).length, 2);
+  assert.deepEqual(one([...say('All that is because he has got', 0), ...say('very fancy clothes.', 3.8)]), ['All that is because he has got very fancy clothes.']);
+  assert.equal(unfinished([...say('It is dark here.', 0), ...say('The black hole called', 6)], 8), 5.7);
+  assert.equal(unfinished([...say('It is dark here.', 0), ...say('That is all.', 6)], 8.5), null);
+  assert.deepEqual(one(mended([...say('It is not one, not four.', 0), ...say('Put 28 of its pictures.', 2.2)])), ['It is not one, not four, but 28 of its pictures.']);
+});
+
+test('a man who speaks as high as a woman keeps a man\'s voice', async () => {
+  const { manly, PRINT } = await import('../engine/manly.js');
+  const man = Float32Array.from(PRINT, (v) => v / 127);
+  const woman = man.map((v) => -v);
+  assert.ok(manly(man, 14) > 0);
+  assert.ok(manly(woman, 9) < 0);
+  assert.ok(manly(new Float32Array(256), 1) > 0 && manly(new Float32Array(256), 15) < 0, 'without a print the height decides');
+  const cast = new Cast();
+  const lines = [{ start: 0, end: 5, print: man, middle: 14, level: -20, text: 'Friends.' }];
+  cast.recognise(lines);
+  assert.equal(lines[0].who.gender, 'man');
+});
+
+test('the last words of a sentence stay with the one who began it', () => {
+  const print = (n, m = n, k = 0) => Float32Array.from({ length: 256 }, (_, i) => (i === n ? 1 - k : i === m ? k : 0));
+  const words = (text) => text.split(' ').map((w) => ({ text: w }));
+  const line = (text, start, end, p) => ({ text, words: words(text), start, end, print: p, middle: 2, level: -20 });
+  const lines = [line('Not really from outside,', 0, 3, print(1)), line('but', 3.2, 3.3, null), line('from inside.', 4, 4.5, print(2, 1, 0.3))];
+  const cast = new Cast();
+  cast.recognise(lines);
+  assert.equal(lines[2].who, lines[0].who);
+});
+
 test('characters are told apart, remembered, and get voices of their own', () => {
   const print = (n) => Float32Array.from({ length: 256 }, (_, i) => (i === n ? 1 : 0));
   const line = (n, start, middle) => ({ start, end: start + 2, print: print(n), middle, level: -20 });
@@ -143,6 +178,18 @@ test('not one sample of the tab is lost, whatever pieces it comes in', () => {
   for (let i = 0; i < 900; i += 45) other.push(ramp.slice(i, i + 45), ramp.slice(i, i + 45), 24000);
   assert.equal(slow.length, 3600);
   assert.ok(slow.every((v, i) => !i || i % 2 || (v - slow[i - 2] >= 0 && v - slow[i - 2] < 33)), 'no jumps where two pieces meet');
+});
+
+test('what a busy computer leaves out is put back, so the picture stays with the sound', () => {
+  const gaps = new Gaps();
+  const at = (ms) => gaps.before(ms * 1000, 480, 48000);
+  assert.deepEqual([0, 10, 20].map(at), [0, 0, 0]);
+  assert.equal(at(50), 960); // two pieces of 10 ms are gone
+  assert.deepEqual([60, 73, 80, 87, 100].map(at), [0, 0, 0, 0, 0]); // a little early or late is nothing
+  assert.equal(at(9000), 0); // a pause, not a hiccup
+  assert.equal(at(9010), 0);
+  const filled = bridge(Float32Array.from([0.1, 0.2, 0.3]), 6);
+  assert.ok(Math.abs(filled[0] - 0.3) < 1e-6 && filled.length === 6 && filled.every((v) => Math.abs(v) <= 0.3001));
 });
 
 test('scenes stay short, so the dub is never far behind', () => {
@@ -217,4 +264,40 @@ test('the whole engine dubs a scene: words replaced, music kept', { skip: !ready
   const part = (list, from, to) => loudness(Float32Array.from(list.subarray(from * 96000, to * 96000), (v) => v / 32768));
   const [{ start, end }] = [...lines].sort((a, b) => b.end - b.start - (a.end - a.start));
   assert.ok(part(background, start, end) < part(stereo, start, end) - 4, 'the original voice is gone');
+});
+
+test('subtitles keep a borrowed word whole before a Kannada ending', () => {
+  const seen = (text) => readable(text).replaceAll('\u200c', '|');
+  assert.equal(seen('ಟೆಲಿಸ್ಕೋಪ್ನ ಹತ್ತು ಬಿಲಿಯನ್ಗೂ ಜಾಸ್ತಿ ಪಿಕ್ಸೆಲ್ಗಳನ್ನ ನೋಡಿ.'), 'ಟೆಲಿಸ್ಕೋಪ್|ನ ಹತ್ತು ಬಿಲಿಯನ್|ಗೂ ಜಾಸ್ತಿ ಪಿಕ್ಸೆಲ್|ಗಳನ್ನ ನೋಡಿ.');
+  for (const own of ['ನಿಮ್ಗೆ', 'ನನ್ಗೆ', 'ಅವನ್ಗೆ', 'ಚಿತ್ರಗಳನ್ನ', 'ರತ್ನ', 'ಸ್ವಪ್ನ', 'ಇಲ್ಲಿಯವರ್ಗೂ']) assert.equal(seen(own), own);
+});
+
+test('large numbers are counted in lakhs and crores', () => {
+  assert.equal(meant('It had 240 million pilgrims.'), 'It had 24 crore pilgrims.');
+  assert.equal(meant('About 2.3 million people and 10 billion pixels.'), 'About 23 lakh people and 1000 crore pixels.');
+  assert.equal(meant('It is 13.77 billion years old.'), 'It is 1377 crore years old.');
+  assert.equal(meant('It costs 1.2345 million.'), 'It costs 1.2345 million.');
+});
+
+test('a respected person is spoken of with respect', () => {
+  for (const line of ['An image of Gandhiji.', 'Prime Minister Nehru spoke.', 'Mr. Rao is here.']) assert.ok(RESPECTED.test(line), line);
+  for (const line of ['We went to Fiji.', 'The president of the club.', 'Hajime is here.']) assert.ok(!RESPECTED.test(line), line);
+  assert.equal(respectfully("His hair is combed and he's listening."), 'Their hair is combed and they are listening.');
+  assert.equal(respectfully('She teaches, he carries himself well, he passes.'), 'They teach, they carry themselves well, they pass.');
+  assert.equal(respectfully('Everything he shed is here.'), 'Everything they shed is here.');
+});
+
+test('a scene is dubbed even when a line is only a sound', async () => {
+  const write = async (lines) => lines.map((line) => (/[a-z]{2}/i.test(line) ? 'ಕನ್ನಡ.' : ''));
+  assert.deepEqual(await script(['Um.', 'E.', 'The sky is dark.'], { write, english: new Map() }), ['', '', 'ಕನ್ನಡ.']);
+});
+
+test('things in a list are named, not ordered', () => {
+  assert.equal(naming('Distributing it to the poor.', 'ಅದನ್ನ ಬಡವರಿಗೆ ವಿತರಿಸು.'), 'ಅದನ್ನ ಬಡವರಿಗೆ ವಿತರಿಸೋದು.');
+  assert.equal(naming('Bring it here.', 'ಅದನ್ನ ಇಲ್ಲಿ ತರಿಸು.'), 'ಅದನ್ನ ಇಲ್ಲಿ ತರಿಸು.');
+});
+
+test('two ages in a row are two numbers', () => {
+  assert.equal(spoken('11,12 ವರ್ಷ'), 'ಹನ್ನೊಂದು,ಹನ್ನೆರಡು ವರ್ಷ');
+  assert.equal(spoken('10,000 ಜನ'), 'ಹತ್ತು ಸಾವಿರ ಜನ');
 });

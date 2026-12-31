@@ -39,9 +39,30 @@ export class Blocks {
   }
 }
 
+/**
+ * Notices what a busy computer left out of the sound: pieces carry the time they were made at. Without this the sound would
+ * run ahead of the picture, half a second in two minutes. at: microseconds. -> samples to put in before this piece.
+ */
+export class Gaps {
+  #due = null; // when the next piece should have been made
+
+  before(at, frames, rate) {
+    const missing = this.#due === null ? 0 : ((at - this.#due) / 1e6) * rate;
+    const fill = missing >= rate / 100 && missing <= rate ? Math.round(missing) : 0;
+    // Too long to be a hiccup: the track was paused. A piece that comes early changes nothing.
+    this.#due = (missing > rate || this.#due === null ? at : this.#due + (fill / rate) * 1e6) + (frames / rate) * 1e6;
+    return fill;
+  }
+}
+
+/** Bridges a gap with the sound before it, backwards, which has no jump at its start; a long one fades to silence. */
+export const bridge = (before, frames) => Float32Array.from({ length: frames }, (_, i) => (before.at(-1 - (i % before.length)) ?? 0) * Math.max(0, 1 - i / Math.max(frames, 2400)));
+
 /** Reads the track until it ends. give(block): 100 ms each. */
 export async function capture(track, give) {
   const blocks = new Blocks(give);
+  const gaps = new Gaps();
+  let before = null;
   // Waits up to 10 s for a busy page before anything is lost: the sound comes in pieces of about 10 ms.
   const pieces = new MediaStreamTrackProcessor({ track, maxBufferSize: 1000 }).readable.getReader();
   for (;;) {
@@ -53,7 +74,11 @@ export async function capture(track, give) {
       return samples;
     };
     const left = channel(0);
-    blocks.push(left, piece.numberOfChannels > 1 ? channel(1) : left, piece.sampleRate);
+    const right = piece.numberOfChannels > 1 ? channel(1) : left;
+    const missing = gaps.before(piece.timestamp, piece.numberOfFrames, piece.sampleRate);
+    if (missing) blocks.push(bridge(before[0], missing), bridge(before[1], missing), piece.sampleRate);
+    blocks.push(left, right, piece.sampleRate);
+    before = [left, right];
     piece.close();
   }
 }

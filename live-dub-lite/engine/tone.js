@@ -121,7 +121,7 @@ export function toneOf(voice, start, end, usual) {
   return {
     lift: Number.isNaN(middle) || Number.isNaN(usual.middle) ? 0 : clamp(middle - usual.middle, -6, 9),
     push: clamp(level - usual.level, -12, 12),
-    spread, middle, melody, level, voiced,
+    spread, middle, melody, level, voiced, alone: usual.alone,
   };
 }
 
@@ -129,8 +129,9 @@ const CALM = { man: 2.5, woman: 13, child: 22 }; // how high people talk when no
 const TENDER = /\b(honey|sweetheart|sweetie|darling|dear|baby|please|sorry|love you|don't cry|there, there)\b/i;
 
 /** Is a line said calmly, or upset? People get higher and louder than they usually are, and than others are. */
-export function moodOf({ lift, push, middle }, gender, original = '') {
-  const high = Number.isNaN(middle) ? 0 : (middle - CALM[gender]) / 6;
+export function moodOf({ lift, push, middle, alone }, gender, original = '') {
+  // Somebody who talks alone gives a speech: high and loud, but not angry at anyone.
+  const high = Number.isNaN(middle) ? 0 : Math.min((middle - CALM[gender]) / 6, alone ? 0.6 : 9);
   const heat = high + clamp(lift, -4, 4) / 5 + clamp(push, -5, 5) / 5 + (original.includes('!') ? 0.35 : 0) - (TENDER.test(original) ? 1 : 0);
   return heat > 1.2 ? 'loud' : 'calm';
 }

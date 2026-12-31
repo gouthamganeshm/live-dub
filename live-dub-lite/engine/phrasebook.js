@@ -242,7 +242,7 @@ welcome = ಸ್ವಾಗತ
 thanks for watching / thank you for watching = ವಿಡಿಯೋ ನೋಡಿದ್ದಕ್ಕೆ ಥ್ಯಾಂಕ್ಸ್
 let's get started / let's start / let's begin = ಶುರು ಮಾಡೋಣ
 let's do it / let's do this = ಮಾಡೇ ಬಿಡೋಣ
-here you go / here / here you are / here it is = ತಗೋ | ತಗೊಳ್ಳಿ
+here you go / here you are / here it is = ತಗೋ | ತಗೊಳ್ಳಿ
 here we go = ಶುರು ಆಯ್ತು
 there you go = ಹಾಂ, ಹಂಗೇ
 of course i remember it / of course i remember = ನೆನಪಿಲ್ದೆ ಇರುತ್ತಾ?
@@ -273,8 +273,22 @@ for (const row of BOOK.replace(/\u200c/g, '').trim().split('\n')) {
   for (const one of english.split(' / ')) phrases.set(plain(one), { friend, polite });
 }
 
+/** 240 million -> 24 crore: large numbers the way India counts them. */
+const inCrores = (all, number, size) => {
+  const lakhs = Number(number.replaceAll(',', '')) * { million: 10, billion: 1e4, trillion: 1e7 }[size.toLowerCase()];
+  const [count, name] = lakhs >= 100 ? [lakhs / 100, 'crore'] : [lakhs, 'lakh'];
+  return count >= 1 && Math.abs(count * 10 - Math.round(count * 10)) < 1e-6 ? `${Math.round(count * 10) / 10} ${name}` : all;
+};
+
 // Before the translator sees a line: what is meant, in words it knows.
 const MEANT = [
+  [/\b(\d[\d,]*(?:\.\d+)?)[ -](million|billion|trillion)\b/gi, inCrores], [/\b(?:24|twenty[- ]four)(?: ?[x\/-] ?| by | )(?:7|seven)\b/gi, 'day and night'], [/\bCOVID(?:-| )?(?:19|nineteen)\b/gi, 'Covid'],
+  [/\b(\d{1,2})[,.] ?(\d{1,2})(?=,? (?:I\b|years?\b|days?\b|hours?\b|minutes?\b|times?\b|people\b))/g, (all, from, to) => (+to === +from + 1 ? `${from} or ${to}` : all)], [/\bused to like (?=(?:break|do|go|play|say|get|make|throw|think|run|sit)\b)/g, 'used to '], [/\bbreak stuff\b/g, 'break things'], [/\bmaintain (?:my|your|his|her|our|their) cool\b/g, 'stay calm'],
+  [/\bwhat I think (?=is(?: not|n't)\b)/gi, 'my opinion '], [/\bwhat you think (?=is(?: not|n't)\b)/gi, 'your opinion '], [/\b(he|she|it)'s got\b/gi, '$1 has'],
+  [/\b(his|her|my|your|their) hair (?:is|was) combed\b/g, '$1 hair is neat'], [/\byourself (becomes|gets|grows|is)\b/g, 'your ego $1'], [/\bpay (?=fancy|good|nice|clean)/g, 'very '],
+  [/\b(?:an? )?((?:very,? |so |really |quite )*)impulsive (kid|child|boy|girl|person|man|woman)\b/g, 'a $2 who did things without thinking'], [/\bthrow (?:a lot of |a |big |many )*tantrums?\b/g, 'get very angry'], [/\bthrew (?:a lot of |a |big |many )*tantrums?\b/g, 'got very angry'], [/\bthrowing (?:a lot of |a |big |many )*tantrums?\b/g, 'getting very angry'], [/\bkeep (?:my|your|his|her|our|their) cool\b/g, 'stay calm'], [/\b(?:a lot|so much|lots|too much)(?: of stakes)?(?: is| was)? (?:on the line|at stake)\b/g, 'a lot depends on it'],
+  [/\b(?:In)?(?:terpol|trapol|terpole)\b/gi, 'Interpol'], [/\b(mountain) rages\b/g, '$1 ranges'], [/^France, (?!(?:a|an|which|where|who|whose|on|once|like|for|home|too)\b|the (?!Indian)|(?!I\b|India)[A-Z]\w*(?:,| and\b))/, 'Friends, '], [/(?<=^(?=.*\belection).*)\belectrons\b/gi, 'electors'], [/\bcapital,? Billy\b/, 'capital, Delhi'], [/\bKum[bh]{0,2} ?mel+a?h?\b/gi, 'Kumbh Mela'], [/\bmost popular state\b/g, 'most populous state'], [/\bPolish(?= (?:personnel|forces?|officers?|stations?|departments?|chief|man|men)\b)/g, 'police'], [/\bUtah(?= Pradesh)/g, 'Uttar'], [/\b(\w{3,}ing), (?=(?:what|it|them|him|us)\b)/g, '$1 '], [/\b(not just|not only|but are|but is), (?=\w)/g, '$1 '], [/^(And|But|So), (?=\w)/, '$1 '],
+  [/\b(relaxing|calming|soothing) and grounding\b/gi, '$1, and it settles my mind'], [/\b(?:a|still a) work in progress\b/gi, 'not finished yet'], [/\b(my|your|him|her|them|our)( younger)? self\b/gi, (all, whose, young) => (young ? `${{ my: 'myself', your: 'yourself' }[whose.toLowerCase()] ?? `${whose}self`} as a small child` : all)], [/\binclusive (?=view|idea|approach)/gi, 'broad '], [/\b(is|was) (?:rubbish|garbage)\b/gi, '$1 useless'],
   [/\bgonna\b/gi, 'going to'], [/\bwanna\b/gi, 'want to'], [/\bgotta\b/gi, 'have to'], [/\bkinda\b/gi, 'kind of'], [/\bain't\b/gi, "isn't"], [/\blemme\b/gi, 'let me'], [/\bgimme\b/gi, 'give me'], [/\b(?:'cause|cuz|cos)\b/gi, 'because'], [/\by'all\b/gi, 'you all'], [/\bdunno\b/gi, "don't know"],
   [/\b(?:uh|um|er|erm|hmm|mm|ah)\b[,.]?\s*/gi, ''], [/\byou know what,?\s*/gi, ''], [/, you know\b/gi, ''], [/\bI mean,\s*/gi, ''], [/\bWell,\s*/g, ''], [/\b(?:like), (?=\w)/gi, ''],
   [/\bI wish (you|he|she|they|we|I) hadn't\b/gi, '$1 should not have'], [/\bI wish (you|he|she|they|we) (?:would|could)\b/gi, '$1 should'], [/\bI wish I (?:could|had)\b/gi, 'I want to'],
@@ -285,8 +299,28 @@ const MEANT = [
   [/\bchange my mind\b/gi, 'change my decision'], [/\bout of your mind\b/gi, 'mad'], [/\bright now\b/gi, 'now'], [/\ba couple of\b/gi, 'two or three'], [/\ba bunch of\b/gi, 'many'], [/\bpiss(?:ed)? off\b/gi, 'angry'], [/\b(?:the hell|the heck|the fuck|fucking|goddamn|damn|bloody|freaking)\b\s*/gi, ''], [/\bbeat it\b/gi, 'go away'],
   [/\bhaven't anything\b/gi, "don't have anything"], [/\bdo you have any idea\b/gi, 'do you know'], [/\bno idea\b/gi, "don't know"], [/\bon the way\b/gi, 'coming'], [/\bdeal with\b/gi, 'handle'], [/\bnever cried before\b/gi, 'have not cried until today'],
   [/\bgive (.{2,40}?) an? (?:very |really )?(?:(?:big|huge|warm) (?:hand|round of applause)|round of applause)\b/gi, 'clap loudly for $1'], [/\bgive it up for\b/gi, 'clap loudly for'], [/\bmove on\b/gi, 'go forward'],
+  [/^((?:hidden|buried|waiting)\b.* to \w+ them) (?=are\b)/i, '$1, '], [/\bas \w+s go, /gi, ''], [/\b(is|was) a monster\b(?=[.!]|$)/gi, '$1 huge'], [/\b[Ww]e owe (this \w+) to\b/g, '$1 exists because of'],
 ];
-export const meant = (english) => MEANT.reduce((text, [from, to]) => text.replace(from, to), english).replace(/\s+/g, ' ').replace(/^\s*([a-z])/, (c) => c.toUpperCase()).trim();
+
+// Of a respected person Kannada says ಅವರು, not ಅವನು: the same word as for several people, so the translator is told "they".
+export const RESPECTED = /\b(?!Fiji|Emoji)[A-Z][a-z]{2,}ji\b|\bMahatma\b|\bBuddha\b|\bJesus\b|\b(?:(?:Prime|Chief) Minister|President|Justice|Professor|Swami|Saint|Dr\.?|Mr\.?|Mrs\.?) [A-Z][a-z]/;
+const MANY = { is: 'are', "'s": ' are', was: 'were', has: 'have', does: 'do', goes: 'go', says: 'say', "isn't": 'are not', "wasn't": 'were not', "hasn't": 'have not', "doesn't": 'do not', "'d": ' would', "'ll": ' will' };
+export const respectfully = (english) =>
+  english
+    .replace(/\b([Hh]e|[Ss]he)('s) got\b/g, '$1 has')
+    .replace(/\b([Hh]e|[Ss]he)\b(?:('s|'d|'ll)\b| ([a-z]+(?:n't|s))\b)?/g, (all, who, short, verb) => (/^[HS]/.test(who) ? 'They' : 'they') + (short ? MANY[short] : verb ? ` ${MANY[verb] ?? verb.replace(/ies$/, 'y').replace(/(?<=sh|ch|x|ss)es$/, '').replace(/(?<=[^su])s$/, '')}` : ''))
+    .replace(/\b(?:him|her)self\b/g, 'themselves').replace(/\bhim\b/g, 'them').replace(/\b([Hh])is\b/g, (all, h) => (h === 'H' ? 'Their' : 'their'));
+
+// In films about space some words mean something else: Roman is a telescope there, and a field of view is a picture it takes.
+const IN_SPACE = [
+  [/\b(?:the )?B?[Rr]oman(?! (?:space |telescope|empire|numeral|god|army|soldier))\b/g, 'the Roman telescope'], [/\b(?:the )?(Hubble|Webb|Euclid|Kepler)(?! (?:space |telescope))\b/g, 'the $1 telescope'],
+  [/\bstar ?b[oi]r(?:th|n|e)?\b(?! stars)/gi, 'birth of stars'], [/\bnascent\b/gi, 'newborn'], [/\bbillowing\b/gi, 'waving'], [/\bresolved(?= (?:\d|hundreds|thousands|millions|billions|individual))/gi, 'clearly showed'],
+  [/\bfields of view\b/gi, 'pictures'], [/\bfield of view\b/gi, 'picture'], [/\binfrared gaze\b/gi, 'infrared camera'], [/\b(sensitive )?gaze\b/gi, '$1camera'], [/\bgrasp\b/gi, 'grip'], [/\binky (?:backdrop|background)\b/gi, 'dark background'], [/\bat the (?:very )?core\b/gi, 'right in the centre'],
+  [/\bp(?:ea|ee)k(s?) (?:out|through)\b/gi, 'come$1 into view'],
+];
+export const SPACE = /\b(?:galax(?:y|ies)|nebulae?s?|telescopes?|black holes?|stars|planets|cosmos|universe|milky way|astronom\w+|nasa)\b/i;
+
+export const meant = (english, space = false) => [...(space ? IN_SPACE : []), ...MEANT].reduce((text, [from, to]) => text.replace(from, to), english).replace(/\s+/g, ' ').replace(/^\s*([a-z])/, (c) => c.toUpperCase()).trim();
 
 const PEOPLE = {
   sir: 'ಸರ್', "ma'am": 'ಮೇಡಮ್', madam: 'ಮೇಡಮ್', doctor: 'ಡಾಕ್ಟ್ರೇ', officer: 'ಸರ್', honey: 'ಚಿನ್ನ', baby: 'ಚಿನ್ನ', babe: 'ಚಿನ್ನ', darling: 'ಚಿನ್ನ', sweetheart: 'ಬಂಗಾರ', sweetie: 'ಬಂಗಾರ', dear: 'ಬಂಗಾರ', dude: 'ಮಗಾ', bro: 'ಮಗಾ', man: 'ಗುರು', buddy: 'ಮಗಾ', pal: 'ಗುರು', boss: 'ಬಾಸ್',
@@ -300,7 +334,7 @@ const mark = (kannada, english) => (/[.?!]$/.test(kannada) ? kannada : kannada +
  * One English sentence -> { said } when the book knows all of it; else { ask, before, after }: what the translator should
  * still do, and the words of address that go around it.
  */
-export function look(sentence, polite) {
+export function look(sentence, polite, space = false) {
   const pick = (entry) => (polite ? entry.polite : entry.friend);
   const whole = phrases.get(plain(sentence));
   if (whole) return { said: mark(pick(whole), sentence) };
@@ -330,7 +364,7 @@ export function look(sentence, polite) {
   const named = rest.match(/^(.*\S),\s+(\p{Lu}[\p{L}']+)([.?!]*)$/u);
   const saidTo = named && phrases.get(plain(named[1]));
   if (saidTo) return { name: named[2], before: [before, pick(saidTo).replace(/[.?!]$/, '')].filter(Boolean).join(', '), end: /\?$/.test(pick(saidTo)) ? '?' : (named[3] || '.')[0] };
-  return { ask: meant(rest), before, after };
+  return { ask: meant(rest, space), before, after };
 }
 
 export const POLITE = /\b(?:sir|ma'am|madam|mister|mr|mrs|miss|professor|your (?:honou?r|majesty|highness)|guys|everyone|everybody|ladies|gentlemen|folks|viewers|subscribe|welcome (?:back )?to)\b/i;

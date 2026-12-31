@@ -1,9 +1,9 @@
 // Dubs one scene: listens, tells the characters apart, writes the Kannada and says it the way the actors did.
 import { heard, Cast } from './cast.js';
 import { shorter } from './kannada.js';
-import { join, sentences } from './lines.js';
+import { join, mended, sentences, unfinished } from './lines.js';
 import { colour, echo, ringing, side, tint, towards } from './room.js';
-import { isPolite, script } from './script.js';
+import { isPolite, isSpace, script } from './script.js';
 import { RATE } from './speak.js';
 import { fit, lift, resample } from './stretch.js';
 import { follow, measure, moodOf, suits, toneOf } from './tone.js';
@@ -82,10 +82,11 @@ export class Writer {
 
   /**
    * stereo: a scene's sound, 48 kHz, 16 bit, left and right in turn. film: the same name for all scenes of one film.
-   * -> { background: the same without voices, lines: [{ start, end, text, original, gender, voice, shift, side, tone, colour, rings }] }
+   * last: nothing follows. again: a sentence goes on after this scene, so the next one has to start here (seconds), or null.
+   * -> { background: the same without voices, again, lines: [{ start, end, text, original, gender, voice, shift, side, tone, colour, rings }] }
    * Everything from `voice` on tells the Speaker how the actor said it. tell(name): told before each step.
    */
-  async scene(stereo, film, tell = () => {}) {
+  async scene(stereo, film, tell = () => {}, last = false) {
     const { listen, know, part, write, english } = this.#parts;
     const memory = this.#film(film);
     const channels = [0, 1].map((c) => Float32Array.from({ length: stereo.length / 2 }, (_, i) => stereo[2 * i + c] / 32768));
@@ -97,9 +98,11 @@ export class Writer {
     tell('listen');
     // The listener learned from real recordings: it hears the whole sound better than a voice taken out of it.
     const whole = third(channels);
-    const words = (await listen(strong(whole))).filter((word) => /[\p{L}\d]/u.test(word.text));
+    let words = mended((await listen(strong(whole))).filter((word) => /[\p{L}\d]/u.test(word.text)));
     const background = this.#background(channels, rest, voice, words);
-    if (!words.length) return { background, lines: [] };
+    const again = last ? null : unfinished(words, length);
+    if (again !== null) words = words.filter((word) => word.start < again);
+    if (!words.length) return { background, again, lines: [] };
 
     tell('cast');
     const track = follow(clean);
@@ -112,7 +115,7 @@ export class Writer {
 
     tell('write');
     memory.heard.push(...lines.map((line) => line.text));
-    const kannada = await script(lines.map((line) => line.text), { write, english, polite: isPolite(memory.heard.slice(-40)) });
+    const kannada = await script(lines.map((line) => line.text), { write, english, before: memory.heard.slice(-lines.length - 12, -lines.length), polite: isPolite(memory.heard.slice(-40)), space: isSpace(memory.heard.slice(-40)) });
     lines.forEach((line, i) => (line.kannada = kannada[i]));
     lines = lines.filter((line) => /[ಅ-ಹ]/.test(line.kannada));
 
@@ -120,6 +123,7 @@ export class Writer {
     memory.rings = memory.rings === undefined ? rings : 0.6 * memory.rings + 0.4 * rings;
     return {
       background,
+      again,
       lines: lines.map(({ start, end, kannada: text, text: original, who }) => {
         const now = colour(clean.subarray(Math.floor(start * 16000), Math.ceil(end * 16000)), 16000);
         if (now) who.colour = who.colour?.map((v, b) => 0.5 * v + 0.5 * now[b]) ?? now;

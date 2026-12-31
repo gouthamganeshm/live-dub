@@ -2,10 +2,11 @@
 import { isSpeech } from './level.js';
 
 const BLOCK_SEC = 0.1;
-export const LONGEST_SCENE = 16; // seconds
+export const LONGEST_SCENE = 20; // seconds, with the sentence that is carried over
 const FIRST = { min: 6, max: 11 }; // a short first scene gets the dub started sooner
-const LATER = { min: 8, max: LONGEST_SCENE }; // the characters are remembered, so short scenes lose nothing and keep the delay small
+const LATER = { min: 8, max: 13 }; // the characters are remembered, so short scenes lose nothing and keep the delay small
 const PAUSE_BLOCKS = 4;
+const BREATH_BLOCKS = 9; // a pause this long rarely falls inside a sentence, so it is waited for a little
 
 const energy = (block) => block.reduce((sum, sample) => sum + sample * sample, 0);
 
@@ -29,7 +30,8 @@ export class SceneCutter {
     this.#quietRun = loud ? 0 : this.#quietRun + 1;
     const seconds = this.#blocks.length * BLOCK_SEC;
     const { min, max } = this.#count === 0 ? FIRST : LATER;
-    if (seconds >= min && this.#quietRun >= PAUSE_BLOCKS) return this.#cut(this.#blocks.length);
+    const wanted = seconds < (min + max) / 2 ? BREATH_BLOCKS : PAUSE_BLOCKS;
+    if (seconds >= min && this.#quietRun >= wanted) return this.#cut(this.#blocks.length);
     if (seconds >= max) return this.#cut(this.#quietest(this.#blocks.length - 50));
     return null;
   }

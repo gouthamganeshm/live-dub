@@ -12,6 +12,7 @@ Live Dub Lite stands on these open models and libraries. Thank you to everyone w
 | [Silero VAD](https://github.com/snakers4/silero-vad), finds speech | Silero Team | [MIT](licences/Silero-VAD.txt) | |
 | [Spleeter](https://github.com/deezer/spleeter) 2 stems, takes the voices out | Deezer | [MIT](licences/Spleeter.txt) | [ONNX version](https://huggingface.co/csukuangfj/sherpa-onnx-spleeter-2stems) by csukuangfj |
 | [WeSpeaker ResNet34-LM](https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM), tells people apart | WeSpeaker, trained on VoxCeleb | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | |
+| How to tell a man's voice from a woman's (the numbers in `engine/manly.js`) | Learned from 111 clips of [FLEURS](https://huggingface.co/datasets/google/fleurs) by Google and 38 computer-made voices | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Only 256 numbers worked out from them are inside, no recordings |
 | English words in Kannada letters (`models/write/english.json`) | Sulabh Katiyar, in [Indic Tiny TTS](https://huggingface.co/sulabhkatiyar/indic-tiny-tts-kannada) | [MIT](licences/Indic-Tiny-TTS.txt) | Turned into JSON |
 | ↳ made with [IndicXlit](https://github.com/AI4Bharat/IndicXlit) | AI4Bharat | [MIT](licences/IndicXlit.txt) | |
 | ↳ and the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict) | Carnegie Mellon University | [BSD style](licences/CMU-Pronouncing-Dictionary.txt) | |
