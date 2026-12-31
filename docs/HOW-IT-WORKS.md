@@ -1,6 +1,10 @@
-# How Live Dub works
+# How the Colab version works
 
-Five open AI models work like a small film crew on your free Colab GPU. This page follows one scene through all of them.
+> [!NOTE]
+> This page is about the **Colab version**. Live Dub Lite works with other, smaller models:
+> [how Lite works](../live-dub-lite/README.md#how-it-works).
+
+Seven open AI models share five jobs, like a small film crew on your free Colab GPU. This page follows one scene through all of them.
 
 1. [The big picture](#1-the-big-picture)
 2. [Meet the crew](#2-meet-the-crew)
@@ -18,13 +22,13 @@ Five open AI models work like a small film crew on your free Colab GPU. This pag
 flowchart LR
     subgraph chrome["🌐 Chrome on your PC"]
         tab["🎞️ Video tab<br>plays the original"]
-        player["📺 Player tab<br>shows the dub, about a minute later"]
+        player["📺 Player tab<br>shows the dub, a minute or more later"]
     end
     subgraph pc["💻 Your PC"]
         studio["🎛️ Studio<br>start.bat"]
     end
     subgraph colab["⚡ Your Google Colab GPU"]
-        crew["🎬 The crew<br>five AI models"]
+        crew["🎬 The crew<br>seven AI models"]
     end
     tab -- "picture and sound" --> player
     player <-- "one scene at a time" --> studio

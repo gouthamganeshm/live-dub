@@ -1,4 +1,8 @@
-# Setup guide
+# Setup guide for the Colab version
+
+> [!NOTE]
+> This guide is for the **Colab version**. [Live Dub Lite](../live-dub-lite/README.md), the plug-and-play version, needs none of
+> this: no Python, no Google account and no Colab. [Compare the two](../README.md#compare).
 
 From nothing to your first dubbed video. No experience with Colab, Hugging Face or the command line is needed.
 
@@ -96,7 +100,7 @@ Worth doing once if you have never used Colab:
 
 **Without Git:** on the [repository page](https://github.com/gouthamganeshm/live-dub) choose **Code → Download ZIP**.
 Then **unpack it** (Windows: right-click the ZIP → *Extract All*). Do not start it from inside the ZIP. The folder is then
-called `live-dub-main`; this guide calls it `live-dub`.
+called `live-dub-main`; this guide calls it `live-dub`. The ZIP is about 100 MB, because Live Dub Lite is in it too.
 
 **With Git:**
 
@@ -118,7 +122,8 @@ delete or move it later.
 <img src="media/setup/folder.png" alt="The live-dub folder with the file start marked 1 and the folder extension marked 2" width="620">
 
 **1** is the file to open now. Windows may show it as **`start`** with the type *Windows Batch File*, without `.bat`.
-**2** is the folder Chrome needs in step 7.
+**2** is the folder Chrome needs in step 7. You will also see a folder `live-dub-lite`: that is the other version, and the Colab
+version does not use it.
 
 If Windows says *"Windows protected your PC"*, choose **More info → Run anyway**. It shows this for scripts downloaded
 from the internet; you can open `start.bat` in Notepad to see what it does.
@@ -166,7 +171,7 @@ Once only:
 1. Type `chrome://extensions` in the address bar and press Enter.
 2. Turn on **Developer mode**, top right.
 3. Click **Load unpacked**, top left.
-4. Choose the folder named **`extension`** inside `live-dub`, not `live-dub` itself.
+4. Choose the folder named **`extension`** inside `live-dub`, not `live-dub` itself and not `live-dub-lite`.
 5. Click the puzzle icon in the toolbar and then the pin next to **Live Dub**, so its button stays visible.
 
 <img src="media/setup/add-extension.png" alt="Chrome's extensions page: Developer mode is marked 1, Load unpacked 2, and the Live Dub card 3" width="820">
@@ -197,6 +202,9 @@ whichever page you are on. It only acts on a tab after you press **Dub this tab*
 | Dub volume | How loud the Kannada voices are |
 | Original voices under the dub | 0 removes the original voices; raise it to hear them softly underneath. Music and effects always stay |
 | Show subtitles | Shows the Kannada lines in the player |
+
+**Pausing, jumping, stopping, and what the messages mean:** see [play, pause, jump and stop](../README.md#use). What it cannot do:
+see the [drawbacks](../README.md#drawbacks).
 
 **Films on Netflix, Prime Video and similar services** are copy-protected and usually cannot be recorded by an extension.
 
@@ -257,7 +265,7 @@ them without signing in:
 | Demucs (`adefossez/HTDemucs`) | Hugging Face | Not needed |
 | Gemma 4 (`gemma4:12b-it-qat`) | Ollama | Hugging Face is not used |
 
-Checked on 29 December 2026, on a new Colab computer without any Hugging Face token. A model's owner can change this later; its Hugging Face page would then say *You need to
+Tried on 29 December 2026 on a new Colab computer without any Hugging Face token, and looked up again on 31 December 2026. A model's owner can change this later; its Hugging Face page would then say *You need to
 agree to share your contact information to access this model*.
 
 While loading models by hand you may see *"You are sending unauthenticated requests to the HF Hub. Please set a
@@ -322,6 +330,7 @@ The studio writes what it does to **`studio.log`** in the `live-dub` folder. Loo
 | What you see | What to do |
 |---|---|
 | *Manifest file is missing* | You chose `live-dub`. Choose the `extension` folder inside it |
+| The card says **Live Dub Lite** | You chose the other version's folder. Remove the card and choose `extension` |
 | The Live Dub button is gone | The folder was moved or deleted. Load it again, [step 7](#7-add-the-extension-to-chrome) |
 | *Load unpacked* is missing | Turn on **Developer mode**. On a work computer it may be blocked |
 
@@ -338,7 +347,7 @@ never websites.
 | `live-dub/.venv` on your PC | `google-colab-cli`, `numpy`, `soundfile` and what they depend on |
 | Your user folder, `.config/colab-cli` | The Colab CLI's own notes about sessions |
 | Your system's password store | The Google sign-in |
-| Colab, erased after each session | `omnivoice`, `demucs`, `soundfile`, `faster-whisper`, two NVIDIA libraries, Ollama and the [models](../README.md#-models-and-licences) |
+| Colab, erased after each session | `omnivoice`, `demucs`, `soundfile`, `faster-whisper`, `speechbrain`, two NVIDIA libraries, Ollama and the [models](../README.md#colab) |
 
 **Update:** run `git pull`, or download the ZIP again and unpack it over the old folder. Restart the studio and press the
 round reload arrow on **Live Dub** in `chrome://extensions`.

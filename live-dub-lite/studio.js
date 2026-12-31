@@ -46,7 +46,7 @@ export async function prepare(tell) {
   if (!('Suspending' in WebAssembly)) throw new Error('Live Dub Lite needs Chrome 140 or newer. Update your browser and try again.');
   const items = await missing();
   if (items.length) {
-    await download(items, (done, all) => tell(`Getting the voices and the translator, only this once: ${Math.floor((100 * done) / all)}% of ${Math.round(all / 1e6)} MB`));
+    await download(items, (done, all) => tell(`Getting the voices and the translator, only this once: ${Math.floor((100 * done) / all)}% of ${Math.round(all / 1e6)} MB. After that, play the video from the beginning again.`));
   }
   writer = new Half();
   speaker = new Half();
